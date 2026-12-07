@@ -197,7 +197,6 @@ function ApplicationsView() {
   return (
     <div className="applications-page" data-record-open={Boolean(selected)}>
       <PageHeader
-        eyebrow="Workspace / Applications"
         title="Applications"
         subtitle="Keep every application, conversation, and next step in view."
       />
@@ -299,7 +298,7 @@ function ApplicationsView() {
             if (event.key === "Escape" && !event.defaultPrevented && canLeaveRecord()) closeRecord();
           }}>
             <div className="workspace-record-bar">
-              <p className="eyebrow">Application record</p>
+              <p className="workspace-record-label">Application record</p>
               <button
                 ref={closeButton}
                 type="button"

@@ -63,7 +63,7 @@ export default function StatusEditor({
         onKeyDown={(event) => event.stopPropagation()}
       >
         <StatusBadge status={status} />
-        <span aria-hidden="true" className="status-edit-caret">▾</span>
+        <span aria-hidden="true" className="status-edit-caret" />
       </button>
     );
   }

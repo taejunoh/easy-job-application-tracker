@@ -271,7 +271,6 @@ export default function ApplicationDetail({
       <article className="application-detail-card">
         <header className="application-detail-header">
           <div className="application-identity">
-            <p className="eyebrow">Application record</p>
             <label htmlFor="application-job-title" className="field-label">Job title</label>
             <textarea ref={titleInput} id="application-job-title" value={form.jobTitle} onChange={(e) => updateField("jobTitle", e.target.value.replace(/\r\n?/g, "\n").replace(/\n+/g, " "))} onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing && e.nativeEvent.keyCode !== 229) e.preventDefault(); }} readOnly={locked} rows={1} wrap="soft" className="detail-title-input" />
             <label htmlFor="application-company" className="field-label">Company</label>
@@ -364,7 +363,7 @@ export default function ApplicationDetail({
 
 const applicationDetailStyles = `
 .application-detail { min-width: 0; }
-.back-link { background: transparent; border: 0; color: var(--muted); cursor: pointer; display: inline-flex; margin-bottom: 1rem; padding: 0.5rem 0; }
+.back-link { align-items: center; background: transparent; border: 0; color: var(--muted); cursor: pointer; display: inline-flex; margin-bottom: 1rem; min-height: 38px; padding: 0.5rem 0; }
 .application-detail-card { background: var(--surface); border: 1px solid var(--border); border-radius: 0.75rem; box-shadow: var(--shadow); min-width: 0; padding: clamp(1rem, 3vw, 2rem); }
 .application-detail-header { align-items: flex-start; border-bottom: 1px solid var(--border); display: flex; gap: 1.5rem; justify-content: space-between; padding-bottom: 1.5rem; }
 .application-identity { flex: 1 1 auto; min-width: 0; width: 100%; }

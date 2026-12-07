@@ -22,7 +22,7 @@ function page() {
   return createElement(
     "div",
     null,
-    createElement(PageHeader, { eyebrow: "Eyebrow", title: "Dashboard", subtitle: "Subtitle" }),
+    createElement(PageHeader, { title: "Dashboard", subtitle: "Subtitle" }),
     createElement("p", null, "Body"),
   );
 }

@@ -82,7 +82,6 @@ export default function DashboardPage() {
       <DashboardHeader />
 
       <section className="pipeline-section" aria-labelledby="pipeline-heading">
-        <p className="eyebrow">Active pipeline</p>
         <h2 id="pipeline-heading" className="section-title">What needs your attention</h2>
         <div className="metric-grid metric-grid-primary">
           {buildAttentionItems({
@@ -113,7 +112,6 @@ export default function DashboardPage() {
       </section>
 
       <section className="recent-section" aria-labelledby="recent-heading">
-        <p className="eyebrow">Your journal</p>
         <h2 id="recent-heading" className="section-title">Recent Applications</h2>
         <div className="recent-list card" role="list">
           {stats.recentApplications.length === 0 ? (
@@ -146,7 +144,6 @@ export default function DashboardPage() {
 function DashboardHeader() {
   return (
     <PageHeader
-      eyebrow="Your work in motion"
       title="Dashboard"
       subtitle="Keep a clear record of every opportunity."
     />

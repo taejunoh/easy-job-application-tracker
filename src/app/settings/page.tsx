@@ -98,7 +98,7 @@ export default function SettingsPage() {
 
   return (
     <div className="settings-page">
-      <PageHeader eyebrow="Workspace preferences" title="Settings" />
+      <PageHeader title="Settings" />
 
       <div className="settings-card card">
         <h2 className="panel-heading">
