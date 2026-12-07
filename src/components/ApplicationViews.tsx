@@ -1,15 +1,15 @@
 "use client";
 
 import type { KeyboardEvent } from "react";
-import StatusBadge from "@/components/StatusBadge";
+import Icon from "@/components/Icon";
 import { STATUSES } from "@/components/StatusEditor";
 import { calendarWeek, groupScheduledApplications, utcDate } from "@/lib/application-calendar";
 import type { ApplicationSummary } from "@/lib/application-record";
 
 export const VIEWS = [
-  { id: "list", label: "List", icon: "≡" },
-  { id: "board", label: "Board", icon: "▥" },
-  { id: "calendar", label: "Calendar", icon: "▦" },
+  { id: "list", label: "List" },
+  { id: "board", label: "Board" },
+  { id: "calendar", label: "Calendar" },
 ] as const;
 
 export type ApplicationView = (typeof VIEWS)[number]["id"];
@@ -40,7 +40,7 @@ export function ApplicationTabs({ view, onChange }: { view: ApplicationView; onC
 
   return (
     <div className="workspace-tabs" role="tablist" aria-label="Application views">
-      {VIEWS.map(({ id, label, icon }, index) => (
+      {VIEWS.map(({ id, label }, index) => (
         <button
           key={id}
           id={`application-tab-${id}`}
@@ -52,7 +52,7 @@ export function ApplicationTabs({ view, onChange }: { view: ApplicationView; onC
           onClick={() => onChange(id)}
           onKeyDown={(event) => handleKeyDown(event, index)}
         >
-          <span aria-hidden="true">{icon}</span>{label}
+          {label}
         </button>
       ))}
     </div>
@@ -71,8 +71,10 @@ export function ApplicationBoard({ applications, selectedId, onOpen }: RecordVie
     <div className="workspace-lanes">
       {lanes.map(({ status, records }) => (
         <section className="workspace-lane" aria-label={status} key={status}>
-          <div className="workspace-lane-heading">
-            <StatusBadge status={status} /><span className="workspace-mono">{records.length}</span>
+          <div className="workspace-lane-heading" data-status={status}>
+            <i className="stat-dot" aria-hidden="true" />
+            <span className="workspace-lane-name">{status}</span>
+            <span className="workspace-mono">{records.length}</span>
           </div>
           {records.length === 0 && <p className="workspace-view-note">No applications</p>}
           {records.map((record) => (
@@ -107,16 +109,16 @@ export function ApplicationCalendar({
     : `${first.getUTCFullYear()}–${last.getUTCFullYear()}`;
 
   return (
-    <>
+    <div className="workspace-calendar">
       <div className="workspace-calendar-toolbar">
         <div>
           <h2 aria-live="polite">{calendarDate.format(first)} – {calendarDate.format(last)}, {yearRange}</h2>
           <p className="workspace-view-note">Scheduled next steps</p>
         </div>
         <div className="workspace-calendar-controls">
-          <button type="button" onClick={() => onChangeWeek(offset - 1)} aria-label="Previous week">‹</button>
+          <button type="button" className="workspace-calendar-icon" onClick={() => onChangeWeek(offset - 1)} aria-label="Previous week"><Icon name="chevron-left" /></button>
           <button type="button" onClick={() => onChangeWeek(0)}>Today</button>
-          <button type="button" onClick={() => onChangeWeek(offset + 1)} aria-label="Next week">›</button>
+          <button type="button" className="workspace-calendar-icon" onClick={() => onChangeWeek(offset + 1)} aria-label="Next week"><Icon name="chevron-right" /></button>
         </div>
       </div>
       <div className="workspace-week">
@@ -153,6 +155,6 @@ export function ApplicationCalendar({
         {unscheduled} {unscheduled === 1 ? "application has" : "applications have"} no scheduled date.
         {groups.size === 0 && " Set a next step date in an application record to add it to the calendar."}
       </p>
-    </>
+    </div>
   );
 }
