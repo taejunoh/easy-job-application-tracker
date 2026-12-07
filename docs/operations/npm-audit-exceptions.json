@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedOn": "2026-11-25",
+  "reviewedOn": "2026-12-07",
   "reviewBy": "2026-12-16",
   "exceptions": [
     {
@@ -33,8 +33,41 @@
         "test-exclude",
         "typescript-eslint"
       ],
-      "rationale": "Vulnerable minimatch versions are reached through the TypeScript ESLint and Jest development toolchains. These tools match patterns from repository configuration. The production audit reports no findings.",
-      "remediation": "Remove this exception once supported versions of TypeScript ESLint and Jest resolve patched minimatch versions."
+      "rationale": "Affected minimatch versions are reached through the TypeScript ESLint and Jest development toolchains. They match patterns from repository configuration. The production dependency audit reports no findings.",
+      "remediation": "Upgrade TypeScript ESLint, Jest, and test-exclude when their supported dependency ranges resolve patched minimatch versions, then remove this exception."
+    },
+    {
+      "id": "GHSA-c859-jr93-m5j4",
+      "url": "https://github.com/advisories/GHSA-c859-jr93-m5j4",
+      "severity": "moderate",
+      "scope": [
+        "@jest/core",
+        "@jest/expect",
+        "@jest/globals",
+        "@jest/reporters",
+        "@jest/transform",
+        "@typescript-eslint/eslint-plugin",
+        "@typescript-eslint/parser",
+        "@typescript-eslint/type-utils",
+        "@typescript-eslint/typescript-estree",
+        "@typescript-eslint/utils",
+        "babel-jest",
+        "babel-plugin-istanbul",
+        "glob",
+        "jest",
+        "jest-circus",
+        "jest-cli",
+        "jest-config",
+        "jest-resolve-dependencies",
+        "jest-runner",
+        "jest-runtime",
+        "jest-snapshot",
+        "minimatch",
+        "test-exclude",
+        "typescript-eslint"
+      ],
+      "rationale": "Affected minimatch versions are reached through the TypeScript ESLint and Jest development toolchains. They match patterns from repository configuration. The production dependency audit reports no findings.",
+      "remediation": "Upgrade TypeScript ESLint, Jest, and test-exclude when their supported dependency ranges resolve patched minimatch versions, then remove this exception."
     },
     {
       "id": "GHSA-3g3m-2fjr-6pw4",
@@ -59,8 +92,60 @@
         "jest-snapshot",
         "test-exclude"
       ],
-      "rationale": "Affected glob versions are reached through the Jest development toolchain, which walks repository paths during local and CI tests. Jest 30.5.2 uses glob 13, and test-exclude uses glob 10. The production audit reports no findings.",
-      "remediation": "Remove this exception once supported versions of Jest and test-exclude resolve patched glob versions."
+      "rationale": "Affected glob versions are reached through Jest and test-exclude, which walk repository paths in local and CI test runs. The production dependency audit reports no findings.",
+      "remediation": "Upgrade Jest and test-exclude when their supported dependency ranges resolve patched glob versions, then remove this exception."
+    },
+    {
+      "id": "GHSA-qxr8-q827-836c",
+      "url": "https://github.com/advisories/GHSA-qxr8-q827-836c",
+      "severity": "moderate",
+      "scope": [
+        "@jest/core",
+        "@jest/expect",
+        "@jest/globals",
+        "@jest/reporters",
+        "@jest/transform",
+        "babel-jest",
+        "babel-plugin-istanbul",
+        "glob",
+        "jest",
+        "jest-circus",
+        "jest-cli",
+        "jest-config",
+        "jest-resolve-dependencies",
+        "jest-runner",
+        "jest-runtime",
+        "jest-snapshot",
+        "test-exclude"
+      ],
+      "rationale": "Affected glob versions are reached through Jest and test-exclude, which walk repository paths in local and CI test runs. The production dependency audit reports no findings.",
+      "remediation": "Upgrade Jest and test-exclude when their supported dependency ranges resolve patched glob versions, then remove this exception."
+    },
+    {
+      "id": "GHSA-c6wh-w8c3-cv3g",
+      "url": "https://github.com/advisories/GHSA-c6wh-w8c3-cv3g",
+      "severity": "moderate",
+      "scope": [
+        "@jest/core",
+        "@jest/expect",
+        "@jest/globals",
+        "@jest/reporters",
+        "@jest/transform",
+        "babel-jest",
+        "babel-plugin-istanbul",
+        "glob",
+        "jest",
+        "jest-circus",
+        "jest-cli",
+        "jest-config",
+        "jest-resolve-dependencies",
+        "jest-runner",
+        "jest-runtime",
+        "jest-snapshot",
+        "test-exclude"
+      ],
+      "rationale": "Affected glob versions are reached through Jest and test-exclude, which walk repository paths in local and CI test runs. The production dependency audit reports no findings.",
+      "remediation": "Upgrade Jest and test-exclude when their supported dependency ranges resolve patched glob versions, then remove this exception."
     }
   ]
 }
