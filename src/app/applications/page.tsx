@@ -204,7 +204,7 @@ function ApplicationsView() {
 
   // The loaded list is the full, unfiltered set only while no filter is active.
   const filtersActive = Boolean(search) || statusFilter !== "All" || jobTypeFilter !== "All" || Boolean(attention);
-  const showAgenda = view === "list" && !filtersActive && loadedUnfiltered && !loading && groupFollowUps(applications, now).some((group) => group.applications.length > 0);
+  const showAgenda = view === "list" && !filtersActive && loadedUnfiltered && groupFollowUps(applications, now).some((group) => group.applications.length > 0);
 
   return (
     <div className="applications-page" data-record-open={Boolean(selected)}>
