@@ -4,7 +4,7 @@ JobTracker helps you save job applications, track their status, and plan follow-
 
 **[Open the public browser app](https://easy-job-application-tracker.pages.dev/)** to start tracking in your browser without an account, Git, or Docker. The browser edition supports quick saves, follow-up dates, CSV import and export, and JSON backups. Your records stay in the browser profile you use to open the app. See the [browser edition guide](browser-local/README.md) for features, backups, and Cloudflare Pages deployment.
 
-The **self-hosted edition** described below uses PostgreSQL. It supports resume matching and an optional Chrome extension that captures job postings.
+The **server edition** described below is a private, self-hosted web app backed by PostgreSQL. It supports resume matching and an optional Chrome extension that captures job postings.
 
 ![Fictional sample of the JobTracker Applications workspace with the list and application record open](docs/screenshots/02-applications-workspace.png)
 
