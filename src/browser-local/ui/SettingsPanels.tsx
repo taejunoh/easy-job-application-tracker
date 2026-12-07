@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { localCivilDate } from "../../lib/application-calendar";
 import { readResumeFile, RESUME_FILE_ACCEPT } from "../../../browser-local/resume-file.mjs";
 import { MAX_BACKUP_BYTES, LocalBackupCapacityError, LocalDataChangedError, type LocalSettings } from "../storage";
 import type { TrackerStorage } from "./BrowserLocalApp";
@@ -6,11 +7,18 @@ import type { TrackerStorage } from "./BrowserLocalApp";
 const RESUME_MAX_LENGTH = 1_000_000;
 
 function backupFileName() {
-  return `easy-job-tracker-${new Date().toISOString().slice(0, 10)}.json`;
+  return `jobtracker-backup-${localCivilDate(new Date())}.json`;
 }
 
-export function ResumePanel({ settings, onSave }: { settings: LocalSettings; onSave: (text: string) => Promise<void> }) {
-  const [text, setText] = useState(settings.resumeText);
+export function ResumePanel({ settings, draft, onDraftChange, onSave }: {
+  settings: LocalSettings;
+  /** Unsaved text kept by the parent so it survives section changes; null means no edits. */
+  draft: string | null;
+  onDraftChange: (draft: string | null) => void;
+  onSave: (text: string) => Promise<void>;
+}) {
+  const text = draft ?? settings.resumeText;
+  const setText = (next: string) => onDraftChange(next === settings.resumeText ? null : next);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const characterCount = useMemo(() => Array.from(text).length, [text]);
@@ -77,7 +85,7 @@ export function ResumePanel({ settings, onSave }: { settings: LocalSettings; onS
           <div className="bl-resume-actions">
             <div className="bl-resume-meta">
               <span className="bl-tabular">{characterCount.toLocaleString()} characters</span>
-              {text !== settings.resumeText && <span className="bl-unsaved">Unsaved changes</span>}
+              {draft !== null && <span className="bl-unsaved">Unsaved changes</span>}
             </div>
             <button className="bl-button bl-primary" type="submit" disabled={busy}>{busy ? "Working…" : "Save résumé"}</button>
           </div>
@@ -94,7 +102,11 @@ export function ResumePanel({ settings, onSave }: { settings: LocalSettings; onS
   );
 }
 
-export function BackupPanel({ storage, onRestore }: { storage: TrackerStorage; onRestore: () => void }) {
+export function BackupPanel({ storage, onRestore, onBackedUp }: {
+  storage: TrackerStorage;
+  onRestore: () => void;
+  onBackedUp?: () => void;
+}) {
   const [preview, setPreview] = useState<Awaited<ReturnType<TrackerStorage["previewBackup"]>> | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -118,7 +130,8 @@ export function BackupPanel({ storage, onRestore }: { storage: TrackerStorage; o
       link.click();
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setMessage("Backup download started.");
+      onBackedUp?.();
+      setMessage("Backup file created. Check your downloads.");
     } catch {
       setError("Could not export the backup. Try again.");
     } finally {

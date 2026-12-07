@@ -1,19 +1,29 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { localCivilDate, utcDate } from "../../lib/application-calendar";
 import {
-  LOCAL_JOB_TYPES, LOCAL_STATUSES, type createLocalTrackerStorage,
+  LOCAL_JOB_TYPES, LOCAL_STATUSES, LocalBackupCapacityError, LocalDataChangedError, type createLocalTrackerStorage,
   type LocalApplication, type LocalApplicationInput, type LocalSettings,
 } from "../storage";
 import ApplicationEditor from "./ApplicationEditor";
+import { BackupNudge, PrivacyLink } from "./BackupStatus";
 import CsvPanel from "./CsvPanel";
 import FollowUps, { groupFollowUps } from "./FollowUps";
 import { ApplicationBoard, ApplicationCalendar, ApplicationList, VIEWS, type View } from "./ApplicationViews";
 import { Icon } from "./icons";
 import { BackupPanel, ResumePanel } from "./SettingsPanels";
 import { filterApplications, sortApplications } from "./model";
+import {
+  getBackupNudgeSnoozedUntil, getLastBackupAt, requestPersistentStorage, setLastBackupAt,
+  shouldShowBackupNudge, snoozeBackupNudge,
+} from "./persistence";
+import { donePatch, doneUndoPatch, snoozeDate, snoozeUndoPatch, statusUndoPatch } from "./quick-actions";
+import { useMediaQuery } from "./use-media-query";
 
 export type TrackerStorage = ReturnType<typeof createLocalTrackerStorage>;
 type Section = "Applications" | "Résumé" | "Backup";
-type Notice = { id: number; text: string; sticky?: boolean };
+type NoticeAction = { label: string; onAction: () => void };
+type Notice = { id: number; text: string; sticky?: boolean; action?: NoticeAction };
+type Patch = Partial<LocalApplicationInput>;
 
 const NAV: ReadonlyArray<{ section: Section; href: string }> = [
   { section: "Applications", href: "#applications" },
@@ -21,6 +31,9 @@ const NAV: ReadonlyArray<{ section: Section; href: string }> = [
   { section: "Backup", href: "#backup" },
 ];
 const VIEW_KEY = "jobtracker.view";
+const SLOW_LOAD_MS = 8000;
+const AGENDA_FOCUS = ["bl-agenda-title", "bl-records-title"] as const;
+const monthDay = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
 function sectionFromHash(hash: string): Section {
   if (hash === "#resume") return "Résumé";
@@ -42,7 +55,7 @@ function Toast({ notice, onDismiss }: { notice: Notice; onDismiss: () => void })
 
   useEffect(() => {
     if (notice.sticky || paused) return;
-    const timer = window.setTimeout(onDismiss, Math.max(5000, 60 * notice.text.length));
+    const timer = window.setTimeout(onDismiss, Math.max(notice.action ? 10_000 : 5000, 60 * notice.text.length));
     return () => window.clearTimeout(timer);
   }, [notice, paused, onDismiss]);
 
@@ -51,15 +64,27 @@ function Toast({ notice, onDismiss }: { notice: Notice; onDismiss: () => void })
       onFocus={() => setPaused(true)}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false); }}>
       <span>{notice.text}</span>
+      {notice.action && <button type="button" className="bl-toast-action" onClick={notice.action.onAction}>{notice.action.label}</button>}
       <button type="button" className="bl-icon-button" aria-label="Dismiss" onClick={onDismiss}><Icon name="x" size={16} /></button>
     </div>
   );
+}
+
+function quickActionError(failure: unknown): { text: string; sticky: boolean } {
+  if (failure instanceof LocalDataChangedError) {
+    return { text: "This application changed in another tab. Reload to see the latest.", sticky: true };
+  }
+  if (failure instanceof LocalBackupCapacityError) {
+    return { text: "Not saved: the tracker is at its 32 MiB limit. Download a backup and remove old records.", sticky: false };
+  }
+  return { text: "Could not save. Try again.", sticky: false };
 }
 
 export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }) {
   const [applications, setApplications] = useState<LocalApplication[]>([]);
   const [settings, setSettings] = useState<LocalSettings | null>(null);
   const [loadError, setLoadError] = useState(false);
+  const [slowLoad, setSlowLoad] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [section, setSection] = useState<Section>(() => sectionFromHash(window.location.hash));
   const [view, setView] = useState<View>(readStoredView);
@@ -67,17 +92,37 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
   const [statusFilter, setStatusFilter] = useState("");
   const [jobTypeFilter, setJobTypeFilter] = useState("");
   const [editor, setEditor] = useState<LocalApplication | null | undefined>(undefined);
+  const [editorDirty, setEditorDirty] = useState(false);
+  const [resumeDraft, setResumeDraft] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [lastBackupAt, setLastBackupState] = useState(getLastBackupAt);
+  const [snoozedUntil, setSnoozedUntil] = useState(getBackupNudgeSnoozedUntil);
   const noticeId = useRef(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const focusRecordsAfterClose = useRef(false);
-  const focusAgendaAfterView = useRef(false);
+  const revealId = useRef<string | null>(null);
+  const flashTimer = useRef<number | undefined>(undefined);
+  const busyRef = useRef(new Set<string>());
+  const fallbackFocus = useRef<readonly string[] | null>(null);
+  const persistRequested = useRef(false);
+  // The agenda sidebar only fits beside the list; board lanes and calendar days
+  // need the full width, so those views use the collapsible bar at every size.
+  const wideViewport = useMediaQuery("(min-width: 1100px)");
+  const wide = wideViewport && view === "list";
 
-  const showNotice = useCallback((text: string, sticky = false) => {
+  const showNotice = useCallback((text: string, options: { sticky?: boolean; action?: NoticeAction } = {}) => {
     noticeId.current += 1;
-    setNotice({ id: noticeId.current, text, sticky });
+    setNotice({ id: noticeId.current, text, ...options });
   }, []);
   const dismissNotice = useCallback(() => setNotice(null), []);
+
+  /** Ask for durable storage once, after the first successful write of the session. */
+  function keepStorageAfterFirstSave() {
+    if (persistRequested.current) return;
+    persistRequested.current = true;
+    void requestPersistentStorage();
+  }
 
   useEffect(() => {
     const onHashChange = () => {
@@ -92,6 +137,17 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
     document.title = `${section} · JobTracker`;
   }, [section]);
 
+  const unsaved = resumeDraft !== null || editorDirty;
+  useEffect(() => {
+    if (!unsaved) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [unsaved]);
+
   useEffect(() => {
     let cancelled = false;
     Promise.all([storage.listApplications(), storage.getSettings()]).then(([records, savedSettings]) => {
@@ -99,6 +155,7 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
       setApplications(records);
       setSettings(savedSettings);
       setLoadError(false);
+      setSlowLoad(false);
     }).catch(() => {
       if (!cancelled) setLoadError(true);
     });
@@ -106,16 +163,49 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
   }, [storage, loadAttempt]);
 
   useEffect(() => {
-    if (editor !== undefined || !focusRecordsAfterClose.current) return;
-    focusRecordsAfterClose.current = false;
-    (document.getElementById("bl-records-title") ?? document.getElementById("bl-welcome-title"))?.focus();
-  }, [editor]);
+    if (settings || loadError) return;
+    const timer = window.setTimeout(() => setSlowLoad(true), SLOW_LOAD_MS);
+    return () => window.clearTimeout(timer);
+  }, [settings, loadError, loadAttempt]);
 
+  useEffect(() => () => window.clearTimeout(flashTimer.current), []);
+
+  // After the editor closes: put focus back on the saved record (and bring it into view), or on the list heading.
   useEffect(() => {
-    if (view !== "list" || !focusAgendaAfterView.current) return;
-    focusAgendaAfterView.current = false;
-    document.getElementById("bl-agenda-title")?.focus();
-  }, [view]);
+    if (editor !== undefined) return;
+    const focusHeading = () => (document.getElementById("bl-records-title") ?? document.getElementById("bl-welcome-title"))?.focus();
+    const id = revealId.current;
+    if (id) {
+      if (!applications.some((record) => record.id === id)) return;
+      revealId.current = null;
+      const row = document.querySelector<HTMLElement>(`[data-record-id="${CSS.escape(id)}"]`);
+      const open = row?.querySelector<HTMLElement>(".bl-record-link, .bl-ticket-open");
+      if (!row || !open) {
+        focusHeading();
+        return;
+      }
+      open.focus({ preventScroll: true });
+      const reduced = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      row.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+      row.setAttribute("data-highlight", "");
+      window.clearTimeout(flashTimer.current);
+      flashTimer.current = window.setTimeout(() => row.removeAttribute("data-highlight"), 1600);
+      return;
+    }
+    if (!focusRecordsAfterClose.current) return;
+    focusRecordsAfterClose.current = false;
+    focusHeading();
+  }, [editor, applications]);
+
+  // A quick action can remove the control that had focus (filtered-out row, finished agenda item): keep focus on the page.
+  useEffect(() => {
+    const targets = fallbackFocus.current;
+    if (!targets) return;
+    fallbackFocus.current = null;
+    const active = document.activeElement;
+    if (active && active !== document.body) return;
+    targets.map((id) => document.getElementById(id)).find(Boolean)?.focus();
+  }, [applications]);
 
   const statuses = [...new Set([...LOCAL_STATUSES, ...applications.map(({ status }) => status)])];
   const jobTypes = [...new Set<string>([...LOCAL_JOB_TYPES, ...applications.flatMap(({ jobType }) => jobType ? [jobType] : [])])];
@@ -133,8 +223,12 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
   const overdue = followUps[0].applications.length;
   const hasAgenda = followUps.some((group) => group.applications.length > 0);
   const appliedCount = applications.filter(({ status }) => status !== "Saved").length;
-  const showAgenda = hasAgenda && view === "list";
   const firstRun = settings !== null && applications.length === 0;
+  const showNudge = section === "Applications" && !firstRun && shouldShowBackupNudge({
+    applicationUpdates: applications.map(({ updatedAt }) => updatedAt),
+    lastBackupAt,
+    snoozedUntil,
+  });
 
   function changeView(next: View) {
     setView(next);
@@ -151,14 +245,23 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
     setJobTypeFilter("");
   }
 
+  function markBackedUp() {
+    setLastBackupAt();
+    setLastBackupState(getLastBackupAt());
+  }
+
   async function saveApplication(input: LocalApplicationInput) {
     if (editor) {
       const updated = await storage.updateApplication(editor.id, input, editor.updatedAt);
       setApplications((records) => records.map((record) => record.id === updated.id ? updated : record));
+      revealId.current = updated.id;
+      keepStorageAfterFirstSave();
       showNotice("Application updated.");
     } else {
       const created = await storage.createApplication(input);
       setApplications((records) => [created, ...records]);
+      revealId.current = created.id;
+      keepStorageAfterFirstSave();
       showNotice("Application added.");
     }
   }
@@ -168,8 +271,74 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
     await storage.deleteApplication(editor.id, editor.updatedAt);
     setApplications((records) => records.filter((record) => record.id !== editor.id));
     focusRecordsAfterClose.current = true;
+    keepStorageAfterFirstSave();
     showNotice("Application deleted.");
   }
+
+  /** Write a small change to one record. Returns the saved record, or null when it failed (a toast explains why). */
+  async function updateQuickly(
+    record: LocalApplication,
+    patch: Patch,
+    focusFallback: readonly string[],
+  ): Promise<LocalApplication | null> {
+    if (busyRef.current.has(record.id)) return null;
+    busyRef.current.add(record.id);
+    setBusyIds(new Set(busyRef.current));
+    try {
+      const updated = await storage.updateApplication(record.id, patch, record.updatedAt);
+      fallbackFocus.current = focusFallback;
+      setApplications((records) => records.map((item) => item.id === updated.id ? updated : item));
+      keepStorageAfterFirstSave();
+      return updated;
+    } catch (failure) {
+      const { text, sticky } = quickActionError(failure);
+      showNotice(text, { sticky });
+      return null;
+    } finally {
+      busyRef.current.delete(record.id);
+      setBusyIds(new Set(busyRef.current));
+    }
+  }
+
+  async function runQuickAction(
+    record: LocalApplication,
+    patch: Patch,
+    undoPatch: Patch,
+    message: string,
+    focusFallback: readonly string[],
+  ) {
+    const updated = await updateQuickly(record, patch, focusFallback);
+    if (!updated) return;
+    showNotice(message, {
+      action: {
+        label: "Undo",
+        onAction: () => {
+          dismissNotice();
+          void updateQuickly(updated, undoPatch, focusFallback).then((restored) => { if (restored) showNotice("Undone."); });
+        },
+      },
+    });
+  }
+
+  function changeStatus(record: LocalApplication, status: string) {
+    if (status === record.status) return;
+    void runQuickAction(record, { status }, statusUndoPatch(record), `${record.company} moved to ${status}.`, ["bl-records-title"]);
+  }
+
+  function finishFollowUp(record: LocalApplication) {
+    void runQuickAction(record, donePatch(record, localCivilDate(new Date())), doneUndoPatch(record),
+      `Done: ${record.nextStep || "next step"}.`, AGENDA_FOCUS);
+  }
+
+  function snoozeFollowUp(record: LocalApplication, days: number) {
+    const date = snoozeDate(localCivilDate(new Date()), days);
+    void runQuickAction(record, { nextStepDate: date }, snoozeUndoPatch(record), `Snoozed until ${monthDay.format(utcDate(date))}.`, AGENDA_FOCUS);
+  }
+
+  const agenda = hasAgenda && (
+    <FollowUps applications={applications} onEdit={setEditor} onDone={finishFollowUp} onSnooze={snoozeFollowUp}
+      busyIds={busyIds} collapsible={!wide} />
+  );
 
   const records = (
     <section className="bl-panel bl-records" aria-label="Application records">
@@ -216,7 +385,7 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
         </p>
       )}
       {view === "list" && (filtered.length ? (
-        <ApplicationList applications={filtered} onEdit={setEditor} />
+        <ApplicationList applications={filtered} onEdit={setEditor} onStatusChange={changeStatus} busyIds={busyIds} />
       ) : (
         <div className="bl-empty">
           <h2>{applications.length ? "No matching applications" : "No applications yet"}</h2>
@@ -226,8 +395,9 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
           </> : <p>Use Add application to log your first role.</p>}
         </div>
       ))}
-      {view === "board" && <ApplicationBoard applications={filtered} onEdit={setEditor} statuses={statusFilter ? [statusFilter] : statuses} />}
-      {view === "calendar" && <ApplicationCalendar applications={filtered} onEdit={setEditor} />}
+      {view === "board" && <ApplicationBoard applications={filtered} onEdit={setEditor} statuses={statusFilter ? [statusFilter] : statuses}
+        onStatusChange={changeStatus} busyIds={busyIds} />}
+      {view === "calendar" && <ApplicationCalendar applications={filtered} onEdit={setEditor} onShowList={() => changeView("list")} />}
     </section>
   );
 
@@ -241,23 +411,19 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
               <a key={item} href={href} aria-current={section === item ? "page" : undefined}>{item}</a>
             ))}
           </nav>
-          <a className="bl-privacy" href="#backup"><Icon name="lock" size={14} />Stored in this browser</a>
+          <PrivacyLink lastBackupAt={lastBackupAt} hasApplications={applications.length > 0} />
         </div>
       </header>
       <main className="bl-main">
         <div className="bl-page-head">
           <div>
             <h1 ref={heading} tabIndex={-1}>{section}</h1>
+            {section === "Applications" && !settings && !loadError && <p className="bl-summary" aria-hidden="true">&nbsp;</p>}
             {section === "Applications" && settings && (applications.length ? (
               <p className="bl-summary">
                 {applications.length} tracked · {appliedCount} applied
                 {overdue > 0
-                  ? (view === "list"
-                    ? <span className="bl-summary-alert"> · {overdue} overdue follow-up{overdue === 1 ? "" : "s"}</span>
-                    : <> · <button type="button" className="bl-summary-alert bl-summary-link" onClick={() => {
-                      focusAgendaAfterView.current = true;
-                      changeView("list");
-                    }}>{overdue} overdue follow-up{overdue === 1 ? "" : "s"}</button></>)
+                  ? <span className="bl-summary-alert"> · {overdue} overdue follow-up{overdue === 1 ? "" : "s"}</span>
                   : !hasAgenda && " · Nothing due this week"}
               </p>
             ) : <p className="bl-summary">Nothing tracked yet.</p>)}
@@ -268,15 +434,21 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
             <button className="bl-button bl-primary bl-add" type="button" onClick={() => setEditor(null)}><Icon name="plus" size={16} />Add application</button>
           )}
         </div>
-        {loadError ? (
+        {loadError || (slowLoad && !settings) ? (
           <div className="bl-panel bl-settings">
-            <p className="bl-error" role="alert">Could not read this browser’s data. Check that browser storage is available and try again.</p>
-            <button className="bl-button" type="button" onClick={() => { setLoadError(false); setLoadAttempt((attempt) => attempt + 1); }}>Retry loading</button>
+            <p className="bl-error" role="alert">{loadError
+              ? "Could not read this browser’s data. Check that browser storage is available and try again."
+              : "Still loading your tracker… Browser storage may be blocked or busy."}</p>
+            <button className="bl-button" type="button" onClick={() => {
+              setLoadError(false);
+              setSlowLoad(false);
+              setLoadAttempt((attempt) => attempt + 1);
+            }}>Retry loading</button>
           </div>
         ) : !settings ? (
           <div className="bl-skeleton" role="status">
             <span className="bl-visually-hidden">Loading your tracker…</span>
-            <div className="bl-skeleton-line" />
+            <div className="bl-skeleton-block bl-skeleton-toolbar" />
             <div className="bl-skeleton-block" />
             <div className="bl-skeleton-block" />
           </div>
@@ -297,33 +469,44 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
                 </div>
               </section>
             ) : (
-              <div className="bl-workspace" data-agenda={showAgenda}>
-                {showAgenda && <aside className="bl-agenda-wrap"><FollowUps applications={applications} onEdit={setEditor} /></aside>}
-                {records}
-              </div>
+              <>
+                {showNudge && <BackupNudge lastBackupAt={lastBackupAt} onSnooze={() => setSnoozedUntil(snoozeBackupNudge().toISOString())} />}
+                <div className="bl-workspace" data-agenda={hasAgenda} data-wide={wide}>
+                  {!wide && agenda}
+                  {records}
+                  {wide && hasAgenda && <aside className="bl-agenda-wrap">{agenda}</aside>}
+                </div>
+              </>
             ))}
-            {section === "Résumé" && <ResumePanel settings={settings} onSave={async (resumeText) => {
+            {section === "Résumé" && <ResumePanel settings={settings} draft={resumeDraft} onDraftChange={setResumeDraft} onSave={async (resumeText) => {
               const next = { ...settings, resumeText };
               await storage.saveSettings(next, settings);
               setSettings(next);
+              setResumeDraft(null);
+              keepStorageAfterFirstSave();
               showNotice("Résumé saved in this browser.");
             }} />}
-            {section === "Backup" && <div className="bl-backup-grid"><BackupPanel storage={storage} onRestore={() => {
+            {section === "Backup" && <div className="bl-backup-grid"><BackupPanel storage={storage} onBackedUp={markBackedUp} onRestore={() => {
               setStatusFilter("");
               setJobTypeFilter("");
               setSearch("");
-              showNotice("Backup restored.", true);
+              setResumeDraft(null);
+              markBackedUp();
+              keepStorageAfterFirstSave();
+              showNotice("Backup restored.", { sticky: true });
               setSettings(null);
               setLoadAttempt((attempt) => attempt + 1);
             }} />
-              <CsvPanel storage={storage} onImported={(count) => {
+              <CsvPanel storage={storage} onImported={(_count, message) => {
                 setLoadAttempt((attempt) => attempt + 1);
-                showNotice(`Added ${count} ${count === 1 ? "application" : "applications"} from CSV. Records already in this browser were skipped.`, true);
+                keepStorageAfterFirstSave();
+                showNotice(message, { sticky: true });
               }} />
             </div>}
             {editor !== undefined && <ApplicationEditor
               application={editor} resumeText={settings.resumeText}
-              onSave={saveApplication} onDelete={deleteApplication} onClose={() => setEditor(undefined)}
+              onSave={saveApplication} onDelete={deleteApplication} onDirtyChange={setEditorDirty}
+              onClose={() => { setEditor(undefined); setEditorDirty(false); }}
             />}
           </>
         )}

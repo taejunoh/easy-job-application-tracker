@@ -5,12 +5,19 @@ import { DuplicateJobUrlError, LocalBackupCapacityError, LocalDataChangedError, 
 import GeminiExtract from "./GeminiExtract";
 import { Icon } from "./icons";
 
-export default function ApplicationEditor({ application, resumeText, onSave, onDelete, onClose }: {
+type ErrorField = "company" | "jobTitle" | "url";
+
+function withScheme(url: string): string {
+  return !url.includes("://") && !/\s/.test(url) && url.includes(".") ? `https://${url}` : url;
+}
+
+export default function ApplicationEditor({ application, resumeText, onSave, onDelete, onClose, onDirtyChange }: {
   application: LocalApplication | null;
   resumeText: string;
   onSave: (input: LocalApplicationInput) => Promise<void>;
   onDelete: () => Promise<void>;
   onClose: () => void;
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const company = useRef<HTMLInputElement>(null);
@@ -18,17 +25,43 @@ export default function ApplicationEditor({ application, resumeText, onSave, onD
   const [closing, setClosing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setErrorMessage] = useState("");
+  const [errorField, setErrorField] = useState<ErrorField | null>(null);
+  const [focusRequest, setFocusRequest] = useState<{ field: ErrorField | null } | null>(null);
   const [description, setDescription] = useState(application?.description ?? "");
   const [status, setStatus] = useState(application?.status ?? "Saved");
   const [match, setMatch] = useState<ReturnType<typeof analyzeKeywordMatch> | null>(null);
   const [dirty, setDirty] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const keepEditing = useRef<HTMLButtonElement>(null);
+  const keepApplication = useRef<HTMLButtonElement>(null);
+  const errorText = useRef<HTMLParagraphElement>(null);
+  const url = useRef<HTMLInputElement>(null);
+
+  function setError(message: string, field: ErrorField | null = null) {
+    setErrorMessage(message);
+    setErrorField(message ? field : null);
+    if (message) setFocusRequest({ field });
+  }
 
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
+
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
+
+  useEffect(() => {
+    if (deleting) keepApplication.current?.focus();
+  }, [deleting]);
+
+  // Move focus to the problem once the form is enabled again (a disabled fieldset cannot hold focus).
+  useEffect(() => {
+    if (!focusRequest || busy) return;
+    const fields = { company, jobTitle, url };
+    (focusRequest.field ? fields[focusRequest.field].current : errorText.current)?.focus();
+  }, [focusRequest, busy]);
 
   useEffect(() => {
     if (confirmDiscard) keepEditing.current?.focus();
@@ -47,7 +80,13 @@ export default function ApplicationEditor({ application, resumeText, onSave, onD
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const data = new FormData(event.currentTarget);
+    const form = event.currentTarget;
+    const urlInput = form.elements.namedItem("url");
+    if (urlInput instanceof HTMLInputElement && urlInput.value.trim()) {
+      const prefixed = withScheme(urlInput.value.trim());
+      if (prefixed !== urlInput.value.trim()) urlInput.value = prefixed;
+    }
+    const data = new FormData(form);
     const field = (name: string) => String(data.get(name) ?? "").trim();
     const optional = (name: string) => field(name) || null;
     const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
@@ -75,23 +114,23 @@ export default function ApplicationEditor({ application, resumeText, onSave, onD
       nextStepDate: optional("nextStepDate"),
     };
     if (!input.company || !input.jobTitle) {
-      setError("Enter a company and job title.");
+      setError("Enter a company and job title.", input.company ? "jobTitle" : "company");
       return;
     }
     if (input.url) {
-      let url: URL;
+      let parsed: URL;
       try {
-        url = new URL(input.url);
+        parsed = new URL(input.url);
       } catch {
-        setError("Enter a valid posting URL beginning with https:// or http://.");
+        setError("Enter a valid posting URL beginning with https:// or http://.", "url");
         return;
       }
-      if (url.protocol !== "https:" && url.protocol !== "http:") {
-        setError("Enter a valid posting URL beginning with https:// or http://.");
+      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+        setError("Enter a valid posting URL beginning with https:// or http://.", "url");
         return;
       }
-      if (url.username || url.password) {
-        setError("Use a posting URL without credentials.");
+      if (parsed.username || parsed.password) {
+        setError("Use a posting URL without credentials.", "url");
         return;
       }
     }
@@ -102,7 +141,7 @@ export default function ApplicationEditor({ application, resumeText, onSave, onD
       close();
     } catch (failure) {
       if (failure instanceof DuplicateJobUrlError) {
-        setError("An application with this posting URL is already tracked.");
+        setError("An application with this posting URL is already tracked.", "url");
       } else if (failure instanceof LocalDataChangedError) {
         setError("This record changed in another tab. Copy your edits before closing this form, then reload the tracker.");
       } else if (failure instanceof LocalBackupCapacityError) {
@@ -135,6 +174,9 @@ export default function ApplicationEditor({ application, resumeText, onSave, onD
     if (!names.length) return "None";
     return names.length > 12 ? `${names.slice(0, 12).join(", ")} +${names.length - 12} more` : names.join(", ");
   };
+  const invalid = (name: ErrorField) => errorField === name && error
+    ? { "aria-invalid": true as const, "aria-describedby": "bl-editor-error" }
+    : {};
   const percent = match?.matchPercentage ?? 0;
   const level = percent >= 70 ? "high" : percent >= 40 ? "mid" : "low";
   const submitLabel = busy ? "Saving…" : application ? "Save changes" : status === "Saved" ? "Save for later" : "Save application";
@@ -158,14 +200,19 @@ export default function ApplicationEditor({ application, resumeText, onSave, onD
           (fields.company ? company.current : jobTitle.current)?.focus();
           setDirty(true);
         }} />}
-        <form className="bl-sheet-form" onSubmit={submit} onInput={() => setDirty(true)} onChange={() => setDirty(true)}>
+        <form className="bl-sheet-form" noValidate onSubmit={submit}
+          onInput={(event) => {
+            setDirty(true);
+            if (errorField && (event.target as HTMLInputElement).name === errorField) setErrorField(null);
+          }}
+          onChange={() => setDirty(true)}>
           <fieldset className="bl-fields" disabled={busy || deleting}>
             <fieldset className="bl-group">
               <legend>Role</legend>
               <div className="bl-grid">
-                <label className="bl-field"><span className="bl-label-text">Company</span><input ref={company} name="company" required maxLength={256} defaultValue={application?.company} /></label>
-                <label className="bl-field"><span className="bl-label-text">Job title</span><input ref={jobTitle} name="jobTitle" required maxLength={256} defaultValue={application?.jobTitle} /></label>
-                <label className="bl-field bl-wide"><span className="bl-label-text">Posting URL <span className="bl-optional">optional</span></span><input name="url" type="url" maxLength={2048} defaultValue={application?.url} /></label>
+                <label className="bl-field"><span className="bl-label-text">Company</span><input ref={company} name="company" required maxLength={256} defaultValue={application?.company} {...invalid("company")} /></label>
+                <label className="bl-field"><span className="bl-label-text">Job title</span><input ref={jobTitle} name="jobTitle" required maxLength={256} defaultValue={application?.jobTitle} {...invalid("jobTitle")} /></label>
+                <label className="bl-field bl-wide"><span className="bl-label-text">Posting URL <span className="bl-optional">optional</span></span><input ref={url} name="url" type="url" maxLength={2048} defaultValue={application?.url} {...invalid("url")} /></label>
               </div>
             </fieldset>
             <fieldset className="bl-group">
@@ -213,9 +260,11 @@ export default function ApplicationEditor({ application, resumeText, onSave, onD
                   <div className="bl-match" role="status">
                     {match.totalJobKeywords ? <>
                       <div className="bl-meter-row">
-                        <strong>{percent}% keyword match</strong>
+                        <strong>{match.matchedKeywords.length} of {match.totalJobKeywords} technical skills found</strong>
                         <div className="bl-meter" role="img" aria-label={`${percent}% match`}><span data-level={level} style={{ width: `${percent}%` }} /></div>
+                        <span className="bl-meter-percent">{percent}%</span>
                       </div>
+                      <p className="bl-muted">Checks common technical skills only — soft skills and domain terms aren&apos;t counted.</p>
                       <p><span className="bl-keyword-label">Missing:</span> {keywords(match.missingKeywords)}</p>
                       <p><span className="bl-keyword-label">Matched:</span> {keywords(match.matchedKeywords)}</p>
                     </> : <p>No known skill keywords found in this job description.</p>}
@@ -231,7 +280,7 @@ export default function ApplicationEditor({ application, resumeText, onSave, onD
                 <div className="bl-confirm">
                   <p>Delete this application and its notes?</p>
                   <div className="bl-actions">
-                    <button type="button" className="bl-button" disabled={busy} onClick={() => setDeleting(false)}>Keep application</button>
+                    <button ref={keepApplication} type="button" className="bl-button" disabled={busy} onClick={() => setDeleting(false)}>Keep application</button>
                     <button type="button" className="bl-button bl-danger" disabled={busy} onClick={remove}>Delete application</button>
                   </div>
                 </div>
@@ -241,7 +290,7 @@ export default function ApplicationEditor({ application, resumeText, onSave, onD
             </div>
           )}
           <div className="bl-sheet-foot">
-            {error && <p className="bl-error" role="alert">{error}</p>}
+            {error && <p id="bl-editor-error" ref={errorText} tabIndex={-1} className="bl-error" role="alert">{error}</p>}
             {confirmDiscard ? (
               <div role="group" aria-label="Unsaved changes" className="bl-discard">
                 <span>Discard unsaved changes?</span>

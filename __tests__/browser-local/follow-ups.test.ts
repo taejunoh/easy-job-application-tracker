@@ -62,7 +62,7 @@ test("sorts each group by next-step date and opens selected applications for edi
   render(createElement(FollowUps, { applications: [later, offer, rejected, earlier], onEdit, today: new Date(2026, 10, 24, 12) }));
 
   const group = within(screen.getByRole("region", { name: "Later this week" }));
-  const buttons = group.getAllByRole("button");
+  const buttons = group.getAllByRole("button").filter((button) => !/^(Mark |Snooze)/.test(button.getAttribute("aria-label") ?? ""));
   expect(buttons.map((button) => button.textContent)).toEqual(["EarlierEngineerFollow upNov 25", "OfferEngineerFollow upNov 26", "LaterEngineerFollow upNov 28"]);
   fireEvent.click(buttons[1]);
   expect(onEdit).toHaveBeenCalledWith(offer);

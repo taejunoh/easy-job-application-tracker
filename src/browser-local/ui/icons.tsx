@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export type IconName = "plus" | "x" | "search" | "chevron-left" | "chevron-right" | "lock";
+export type IconName = "plus" | "x" | "search" | "chevron-left" | "chevron-right" | "chevron-down" | "lock";
 
 const SHAPES: Record<IconName, ReactNode> = {
   plus: <path d="M12 5v14M5 12h14" />,
@@ -8,6 +8,7 @@ const SHAPES: Record<IconName, ReactNode> = {
   search: <><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></>,
   "chevron-left": <path d="m15 6-6 6 6 6" />,
   "chevron-right": <path d="m9 6 6 6-6 6" />,
+  "chevron-down": <path d="m6 9 6 6 6-6" />,
   lock: <><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>,
 };
 

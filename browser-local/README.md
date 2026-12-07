@@ -1,6 +1,6 @@
-# Easy Job browser edition
+# JobTracker browser edition
 
-Easy Job is a browser-only job application tracker. Enter applications manually, switch between list, board, and calendar views, and compare a saved resume with a pasted job description. The tracker runs from static files. Manual tracking requires no database, account, API keys, browser extension, or AI service.
+JobTracker is a browser-only job application tracker. Enter applications manually, switch between list, board, and calendar views, and compare a saved resume with a pasted job description. The tracker runs from static files. Manual tracking requires no database, account, API keys, browser extension, or AI service.
 
 Save a role with a company and job title, then mark it as applied when you submit your application. On the Applications page, follow-ups show what is overdue, due today, or coming up later this week.
 
