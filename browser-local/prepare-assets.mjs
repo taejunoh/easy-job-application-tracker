@@ -14,3 +14,6 @@ await cp(
   new URL("../src/app/fonts/IBM-Plex-Sans-LICENSE.txt", import.meta.url),
   new URL("./.static-assets/IBM-Plex-Sans-LICENSE.txt", import.meta.url),
 );
+
+// Committed static files (icons, web manifest) are served from the site root.
+await cp(new URL("./static/", import.meta.url), new URL("./.static-assets/", import.meta.url), { recursive: true });

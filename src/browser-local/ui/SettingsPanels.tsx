@@ -1,14 +1,27 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { localCivilDate } from "../../lib/application-calendar";
 import { readResumeFile, RESUME_FILE_ACCEPT } from "../../../browser-local/resume-file.mjs";
 import { MAX_BACKUP_BYTES, LocalBackupCapacityError, LocalDataChangedError, type LocalSettings } from "../storage";
 import type { TrackerStorage } from "./BrowserLocalApp";
 
 const RESUME_MAX_LENGTH = 1_000_000;
 
-export function ResumePanel({ settings, onSave }: { settings: LocalSettings; onSave: (text: string) => Promise<void> }) {
-  const [text, setText] = useState(settings.resumeText);
+function backupFileName() {
+  return `jobtracker-backup-${localCivilDate(new Date())}.json`;
+}
+
+export function ResumePanel({ settings, draft, onDraftChange, onSave }: {
+  settings: LocalSettings;
+  /** Unsaved text kept by the parent so it survives section changes; null means no edits. */
+  draft: string | null;
+  onDraftChange: (draft: string | null) => void;
+  onSave: (text: string) => Promise<void>;
+}) {
+  const text = draft ?? settings.resumeText;
+  const setText = (next: string) => onDraftChange(next === settings.resumeText ? null : next);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const characterCount = useMemo(() => Array.from(text).length, [text]);
 
   async function importResume(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0];
@@ -54,26 +67,46 @@ export function ResumePanel({ settings, onSave }: { settings: LocalSettings; onS
   }
 
   return (
-    <section className="bl-panel bl-settings" aria-labelledby="bl-resume">
-      <h2 id="bl-resume">Résumé text</h2>
-      <form onSubmit={save}>
-        <label>
-          <span className="bl-visually-hidden">Résumé text</span>
-          <textarea value={text} onChange={(event) => setText(event.target.value)} rows={13}
-            disabled={busy} placeholder="Paste your résumé text here." />
-        </label>
-        <div className="bl-resume-file">
-          <label>Import PDF or TXT <input type="file" accept={RESUME_FILE_ACCEPT} disabled={busy} onChange={importResume} /></label>
-          <p className="bl-muted">Review the imported text, then save it. Importing replaces the text in this form.</p>
+    <div className="bl-split">
+      <section className="bl-panel bl-settings" aria-labelledby="bl-resume">
+        <div className="bl-resume-head">
+          <h2 id="bl-resume">Résumé text</h2>
+          <div className="bl-resume-import">
+            <label className="bl-file"><span className="bl-label-text">Import PDF or TXT</span> <input type="file" accept={RESUME_FILE_ACCEPT} disabled={busy} onChange={importResume} /></label>
+            <p className="bl-muted bl-resume-hint">Review the imported text, then save it. Importing replaces the text in this form.</p>
+          </div>
         </div>
-        {error && <p className="bl-error" role="alert">{error}</p>}
-        <button className="bl-button bl-primary" type="submit" disabled={busy}>{busy ? "Working…" : "Save résumé"}</button>
-      </form>
-    </section>
+        <form onSubmit={save}>
+          <label>
+            <span className="bl-visually-hidden">Résumé text</span>
+            <textarea className="bl-resume-text" value={text} onChange={(event) => setText(event.target.value)} rows={16}
+              disabled={busy} placeholder="Paste your résumé text here." />
+          </label>
+          <div className="bl-resume-actions">
+            <div className="bl-resume-meta">
+              <span className="bl-tabular">{characterCount.toLocaleString()} characters</span>
+              {draft !== null && <span className="bl-unsaved">Unsaved changes</span>}
+            </div>
+            <button className="bl-button bl-primary" type="submit" disabled={busy}>{busy ? "Working…" : "Save résumé"}</button>
+          </div>
+          {error && <p className="bl-error" role="alert">{error}</p>}
+        </form>
+      </section>
+      <aside className="bl-help">
+        <h3>How it&apos;s used</h3>
+        <p>When you open an application, Check résumé keywords compares the skills in its job description with this text.</p>
+        <p>Your résumé stays in this browser and is included in JSON backups.</p>
+        <p>Paste plain text for the most accurate match; PDF import extracts the text layer only.</p>
+      </aside>
+    </div>
   );
 }
 
-export function BackupPanel({ storage, onRestore }: { storage: TrackerStorage; onRestore: () => void }) {
+export function BackupPanel({ storage, onRestore, onBackedUp }: {
+  storage: TrackerStorage;
+  onRestore: () => void;
+  onBackedUp?: () => void;
+}) {
   const [preview, setPreview] = useState<Awaited<ReturnType<TrackerStorage["previewBackup"]>> | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -92,12 +125,13 @@ export function BackupPanel({ storage, onRestore }: { storage: TrackerStorage; o
       const link = document.createElement("a");
       const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
       link.href = url;
-      link.download = `easy-job-tracker-${new Date().toISOString().slice(0, 10)}.json`;
+      link.download = backupFileName();
       document.body.append(link);
       link.click();
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setMessage("Backup download started.");
+      onBackedUp?.();
+      setMessage("Backup file created. Check your downloads.");
     } catch {
       setError("Could not export the backup. Try again.");
     } finally {
@@ -153,11 +187,12 @@ export function BackupPanel({ storage, onRestore }: { storage: TrackerStorage; o
         <h2 id="bl-export">Export backup</h2>
         <p>Backups contain your application records, notes, and résumé text in a readable JSON file. Keep it somewhere private.</p>
         <button className="bl-button bl-primary" type="button" disabled={busy} onClick={download}>Download backup</button>
+        <p className="bl-muted bl-file-name">File name: {backupFileName()}</p>
       </section>
       <section aria-labelledby="bl-restore">
         <h2 id="bl-restore">Restore from a backup</h2>
         <p>Restoring replaces all application records and résumé text in this browser. Download a current backup first if you want to keep them.</p>
-        <label>Backup file <input ref={input} type="file" accept="application/json,.json" disabled={busy} onChange={selectBackup} /></label>
+        <label className="bl-file"><span className="bl-label-text">Backup file</span> <input ref={input} type="file" accept="application/json,.json" disabled={busy} onChange={selectBackup} /></label>
         {preview && (
           <div className="bl-confirm" role="group" aria-label="Restore confirmation">
             <h3>Backup preview</h3>
@@ -165,7 +200,7 @@ export function BackupPanel({ storage, onRestore }: { storage: TrackerStorage; o
             <p>Exported {new Date(preview.exportedAt).toLocaleString()}</p>
             <div className="bl-actions">
               <button type="button" className="bl-button" disabled={busy} onClick={() => { setPreview(null); setError(""); input.current?.focus(); }}>Cancel restore</button>
-              <button type="button" className="bl-button bl-danger" disabled={busy} onClick={restore}>{busy ? "Restoring…" : "Replace data and restore"}</button>
+              <button type="button" className="bl-button bl-danger-solid" disabled={busy} onClick={restore}>{busy ? "Restoring…" : "Replace data and restore"}</button>
             </div>
           </div>
         )}

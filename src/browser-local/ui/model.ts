@@ -38,3 +38,14 @@ export function sortApplications<T extends DatedApplication>(applications: reado
     || right.createdAt.localeCompare(left.createdAt)
     || left.id.localeCompare(right.id));
 }
+
+/** Shared overdue/today styling rule. Rejected applications never count as due. */
+export function dueState(
+  application: { nextStepDate: string | null; status: string },
+  todayKey: string,
+): "overdue" | "today" | undefined {
+  const due = application.nextStepDate;
+  if (!due || application.status === "Rejected") return undefined;
+  if (due < todayKey) return "overdue";
+  return due === todayKey ? "today" : undefined;
+}

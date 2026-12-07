@@ -131,12 +131,12 @@ function ExtractPanel({ mode, id, onApply }: {
       {usingGemini ? (
         <>
           <p className="bl-muted">Sending shares the pasted posting text and API key with Google. Google may use content from its free tier to improve its services. Your Google account may incur API charges. Keys entered in a browser can be exposed. Keep personal or confidential information out of the posting text.</p>
-          <label>Gemini API key
+          <label><span className="bl-label-text">Gemini API key</span>
             <input ref={keyInput} type="password" autoComplete="off" spellCheck={false} maxLength={256} disabled={busy}
               aria-describedby={`${id}-key-note`} />
           </label>
           <p id={`${id}-key-note`} className="bl-muted">The app clears your key without saving it. Enter it again for each request.</p>
-          <label>Job posting text
+          <label><span className="bl-label-text">Job posting text</span>
             <textarea ref={sourceInput} rows={4} maxLength={GEMINI_POSTING_MAX_LENGTH} disabled={busy} onChange={resetReview} />
           </label>
           <div>
@@ -149,14 +149,14 @@ function ExtractPanel({ mode, id, onApply }: {
       ) : (
         <>
           <p className="bl-muted">Copy this plain-text prompt into the AI you choose. Nothing is sent automatically. Then paste its response below.</p>
-          <label>Prompt to copy
+          <label><span className="bl-label-text">Prompt to copy</span>
             <textarea rows={5} readOnly value={OTHER_AI_PROMPT} onFocus={(event) => event.currentTarget.select()} />
           </label>
           <div>
             <button type="button" className="bl-button" onClick={copyPrompt}>Copy prompt</button>
           </div>
           {copyStatus && <p className="bl-muted" role="status">{copyStatus}</p>}
-          <label>AI result JSON
+          <label><span className="bl-label-text">AI result JSON</span>
             <textarea ref={sourceInput} rows={3} maxLength={MAX_RESULT_LENGTH} onChange={resetReview} />
           </label>
           <div>
@@ -179,22 +179,36 @@ function ExtractPanel({ mode, id, onApply }: {
   );
 }
 
-export default function GeminiExtract({ onApply }: { onApply: (fields: ExtractedFields) => void }) {
+export default function GeminiExtract({ onApply, compact = false }: {
+  onApply: (fields: ExtractedFields) => void;
+  compact?: boolean;
+}) {
   const id = useId();
   const [mode, setMode] = useState<"gemini" | "paste" | null>(null);
 
-  return (
-    <section className="bl-ai" aria-label="Optional job details extraction">
-      <div className="bl-actions">
-        <button type="button" className="bl-button" aria-expanded={mode === "gemini"} aria-controls={mode === "gemini" ? id : undefined}
-          onClick={() => setMode(mode === "gemini" ? null : "gemini")}>Extract with Gemini (optional)</button>
-        <button type="button" className="bl-button" aria-expanded={mode === "paste"} aria-controls={mode === "paste" ? id : undefined}
-          onClick={() => setMode(mode === "paste" ? null : "paste")}>Use another AI (optional)</button>
+  const content = (
+    <>
+      <div className="bl-autofill">
+        <span className="bl-autofill-text">Autofill company and title from a posting:</span>
+        <div className="bl-autofill-actions">
+          <button type="button" className="bl-button bl-small" aria-expanded={mode === "gemini"} aria-controls={mode === "gemini" ? id : undefined}
+            onClick={() => setMode(mode === "gemini" ? null : "gemini")}>Extract with Gemini (optional)</button>
+          <button type="button" className="bl-button bl-small" aria-expanded={mode === "paste"} aria-controls={mode === "paste" ? id : undefined}
+            onClick={() => setMode(mode === "paste" ? null : "paste")}>Use another AI (optional)</button>
+        </div>
       </div>
       {mode && <ExtractPanel key={mode} id={id} mode={mode} onApply={(fields) => {
         onApply(fields);
         setMode(null);
       }} />}
+    </>
+  );
+
+  return (
+    <section className="bl-ai" aria-label="Optional job details extraction">
+      {compact
+        ? <details className="bl-autofill-details"><summary>Autofill from a job posting</summary>{content}</details>
+        : content}
     </section>
   );
 }

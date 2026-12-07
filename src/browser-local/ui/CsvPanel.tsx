@@ -1,23 +1,30 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CSV_FIELDS, MAX_CSV_BYTES, exportCsv, parseCsv, previewCsv, suggestMapping, type CsvMapping, type CsvPreview } from "../csv";
 import type { TrackerStorage } from "./BrowserLocalApp";
 
 export default function CsvPanel({ storage, onImported }: {
   storage: TrackerStorage;
-  onImported: (count: number) => void;
+  onImported: (count: number, message: string) => void;
 }) {
   const [rows, setRows] = useState<string[][]>([]);
   const [mapping, setMapping] = useState<CsvMapping>({});
   const [preview, setPreview] = useState<CsvPreview | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
   const inProgress = useRef(false);
+  const noticeRef = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    if (notice) noticeRef.current?.focus();
+  }, [notice]);
 
   async function run(operation: () => Promise<void>) {
     if (inProgress.current) return;
     inProgress.current = true;
     setBusy(true);
     setError("");
+    setNotice("");
     try {
       await operation();
     } catch (failure) {
@@ -54,9 +61,9 @@ export default function CsvPanel({ storage, onImported }: {
   return (
     <section className="bl-panel bl-settings" aria-labelledby="bl-csv">
       <h2 id="bl-csv">Spreadsheet import and export</h2>
-      <p>Use a CSV with a header row to add applications to this browser. Use the JSON backup above for a full backup, including résumé text.</p>
+      <p>Use a CSV with a header row to add applications to this browser. Use the JSON backup for a full backup, including résumé text.</p>
       <button type="button" className="bl-button" disabled={busy} onClick={() => void run(download)}>Download applications CSV</button>
-      <label>CSV file <input type="file" accept=".csv,text/csv" disabled={busy} onChange={(event) => {
+      <label className="bl-file"><span className="bl-label-text">CSV file</span> <input type="file" accept=".csv,text/csv" disabled={busy} onChange={(event) => {
         const file = event.currentTarget.files?.[0];
         event.currentTarget.value = "";
         void run(() => selectFile(file));
@@ -65,9 +72,9 @@ export default function CsvPanel({ storage, onImported }: {
         <>
           <h3>Match your columns</h3>
           <p>Company and job title are required. Use YYYY-MM-DD for dates.</p>
-          <div className="bl-form-grid">
+          <div className="bl-map-grid">
             {CSV_FIELDS.map(([field, label]) => (
-              <label key={field}>{label}
+              <label key={field} className="bl-field"><span className="bl-label-text">{label}</span>
                 <select disabled={busy} value={mapping[field] ?? ""} onChange={(event) => {
                   const value = event.currentTarget.value;
                   setMapping({ ...mapping, [field]: value === "" ? undefined : Number(value) });
@@ -86,24 +93,27 @@ export default function CsvPanel({ storage, onImported }: {
         </>
       )}
       {preview && (
-        <div className="bl-confirm">
+        <div className="bl-confirm bl-confirm-neutral">
           <h3>Import preview</h3>
           <p>{preview.entries.length} ready to add · {preview.rejected.length} skipped</p>
           {preview.entries.length > 0 && <ul>{preview.entries.slice(0, 5).map((entry, index) =>
             <li key={index}>{entry.company} — {entry.jobTitle}</li>)}</ul>}
           {preview.rejected.length > 0 && <details><summary>Why rows were skipped</summary><ul>
-            {preview.rejected.map(({ row, reason }) => <li key={row}>Record {row}: {reason}</li>)}
+            {preview.rejected.map(({ row, reason }) => <li key={row}>Row {row}: {reason}</li>)}
           </ul></details>}
           <button type="button" className="bl-button bl-primary" disabled={busy || !preview.entries.length}
             onClick={() => void run(async () => {
               const count = await storage.importApplications(preview.entries);
+              const message = `Added ${count} ${count === 1 ? "application" : "applications"} from CSV. Records already in this browser were skipped.`;
               setRows([]);
               setPreview(null);
-              onImported(count);
-            })}>Add {preview.entries.length} applications</button>
+              setNotice(message);
+              onImported(count, message);
+            })}>Add {preview.entries.length} {preview.entries.length === 1 ? "application" : "applications"}</button>
         </div>
       )}
       {error && <p role="alert" className="bl-error">{error}</p>}
+      {notice && <p role="status" className="bl-notice" tabIndex={-1} ref={noticeRef}>{notice}</p>}
     </section>
   );
 }
