@@ -169,7 +169,9 @@
   .applications-table .application-date-cell { order: 4; }
   .applications-table .application-location-cell { order: 5; }
   .applications-table .application-type-cell { order: 6; }
-  .applications-table .application-location-cell::before, .applications-table .application-type-cell::before { content: " \00b7 "; white-space: pre; }
+  .applications-table .application-location-cell::before, .applications-table .application-type-cell::before { content: "\00b7"; margin: 0 6px; }
+  /* A type that repeats the location ("Remote" / "Remote") is shown once. */
+  .applications-table .application-type-cell[data-duplicate="true"] { display: none; }
   .applications-table .application-next-step-cell { flex: 0 0 100%; margin-top: 2px; order: 7; }
   .applications-table .application-next-step-cell::before { color: var(--muted); content: attr(data-label) " "; font-size: 12px; font-weight: 600; }
   .applications-table .application-updated-cell, .applications-table .application-arrow-cell, .applications-table .application-cell[data-empty="true"] { display: none; }
@@ -177,6 +179,12 @@
     .applications-table .sort-button { min-height: 40px; }
     .applications-table .application-status-cell { margin-block: -8px; }
   }
+}
+/* Above the narrow breakpoint, search, both selects and the view tabs share one row. */
+@container records (min-width: 561px) {
+  .applications-toolbar { flex-wrap: nowrap; }
+  .filter-search { flex: 1 1 160px; max-width: 360px; min-width: 120px; }
+  .filter-select { flex: 0 1 140px; min-width: 110px; }
 }
 @container records (max-width: 560px) {
   .filter-search { flex: 1 1 100%; max-width: none; }

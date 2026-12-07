@@ -189,6 +189,7 @@ export default function ApplicationTable({
                   className="application-cell application-extra application-type-cell"
                   data-label="Type"
                   data-empty={type ? undefined : "true"}
+                  data-duplicate={type && location.toLowerCase() === type.toLowerCase() ? "true" : undefined}
                 >
                   {type || "-"}
                 </td>
