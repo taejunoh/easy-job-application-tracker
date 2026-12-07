@@ -34,11 +34,22 @@ export default function UpNext({ applications, today, onOpen }: UpNextProps) {
                   onClick={(event) => onOpen(application.id, event.currentTarget)}
                 >
                   <strong>{application.company}</strong>
+                  <span className="sr-only">, </span>
                   <span>{application.jobTitle}</span>
-                  {application.nextStep && <small>{application.nextStep}</small>}
-                  <time dateTime={application.nextStepDate ?? undefined}>
-                    {application.nextStepDate && dateLabel.format(utcDate(application.nextStepDate))}
-                  </time>
+                  {application.nextStep && (
+                    <>
+                      <span className="sr-only">, </span>
+                      <small>{application.nextStep}</small>
+                    </>
+                  )}
+                  {application.nextStepDate && (
+                    <>
+                      <span className="sr-only">, </span>
+                      <time dateTime={application.nextStepDate}>
+                        {dateLabel.format(utcDate(application.nextStepDate))}
+                      </time>
+                    </>
+                  )}
                 </button>
               ))}
             </div>

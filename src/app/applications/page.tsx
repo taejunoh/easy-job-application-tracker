@@ -53,6 +53,8 @@ function ApplicationsView() {
   const [jobTypeFilter, setJobTypeFilter] = useState("All");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  // Whether `applications` came from an unfiltered request (the filter state can move ahead of the data).
+  const [loadedUnfiltered, setLoadedUnfiltered] = useState(false);
   const [refreshRevision, setRefreshRevision] = useState(0);
   const requestSequence = useRef(0);
   const mounted = useRef(false);
@@ -86,11 +88,14 @@ function ApplicationsView() {
   }
 
   const refreshApplications = useCallback(async () => {
+    // "Remote" filters on the client, so any job type other than "All" counts as filtered.
+    const unfiltered = !search && statusFilter === "All" && !attention && jobTypeFilter === "All";
     await loadLatestApplications(
       requestSequence,
       loadApplications,
       (data) => {
         setApplications(data);
+        setLoadedUnfiltered(unfiltered);
         setSelected((current) => current ? data.find(({ id }) => id === current.id) ?? current : current);
         setError("");
       },
@@ -99,7 +104,7 @@ function ApplicationsView() {
       },
       setLoading,
     );
-  }, [loadApplications]);
+  }, [loadApplications, search, statusFilter, jobTypeFilter, attention]);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -198,8 +203,8 @@ function ApplicationsView() {
   }
 
   // The loaded list is the full, unfiltered set only while no filter is active.
-  const filtersActive = Boolean(search.trim()) || statusFilter !== "All" || jobTypeFilter !== "All" || Boolean(attention);
-  const showAgenda = view === "list" && !filtersActive && groupFollowUps(applications, now).some((group) => group.applications.length > 0);
+  const filtersActive = Boolean(search) || statusFilter !== "All" || jobTypeFilter !== "All" || Boolean(attention);
+  const showAgenda = view === "list" && !filtersActive && loadedUnfiltered && !loading && groupFollowUps(applications, now).some((group) => group.applications.length > 0);
 
   return (
     <div className="applications-page" data-record-open={Boolean(selected)}>

@@ -200,3 +200,73 @@ it("keeps the newer saved status when an older inline edit returns after the rec
   await act(async () => completeInline?.({ ...application, status: "Offer", updatedAt: "2026-11-10T15:59:00.000Z" }));
   expect(within(panel).getByText("Rejected")).toBeInTheDocument();
 });
+
+describe("Up next agenda", () => {
+  const due = { ...application, nextStep: "Panel interview", nextStepDate: today() };
+
+  beforeEach(() => {
+    const dispatch = api.getMockImplementation()!;
+    api.mockImplementation((url: string, init?: RequestInit) => {
+      if (url.startsWith("/api/applications?") && !init?.method) return Promise.resolve([due, second]);
+      return dispatch(url, init);
+    });
+  });
+
+  it("lists follow-ups due today, opens the record, and returns focus to the item on close", async () => {
+    // jsdom has no layout; focus only returns to a trigger that reports being rendered.
+    const rects = jest.spyOn(HTMLElement.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+    try {
+      render(createElement(ApplicationsPage));
+      const agenda = await screen.findByRole("region", { name: "Up next" });
+      expect(within(agenda).getByRole("heading", { name: "Up next" })).toBeInTheDocument();
+      const item = within(agenda).getByRole("button", { name: /^Acme Labs\s*, Platform Engineer\s*, Panel interview\s*, \w{3} \d{1,2}$/ });
+
+      fireEvent.click(item);
+      const panel = screen.getByRole("complementary", { name: "Application record" });
+      expect(within(panel).getByRole("heading", { name: "Acme Labs" })).toBeInTheDocument();
+
+      fireEvent.click(within(panel).getByRole("button", { name: /Close application record/ }));
+      await waitFor(() => expect(screen.queryByRole("complementary", { name: "Application record" })).not.toBeInTheDocument());
+      expect(item).toHaveFocus();
+    } finally {
+      rects.mockRestore();
+    }
+  });
+
+  it("hides the agenda while a search is typed", async () => {
+    render(createElement(ApplicationsPage));
+    await screen.findByRole("region", { name: "Up next" });
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Search applications" }), { target: { value: "acme" } });
+    expect(screen.queryByRole("region", { name: "Up next" })).not.toBeInTheDocument();
+    await waitFor(() => expect(api).toHaveBeenCalledWith(expect.stringContaining("search=acme")));
+    await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
+    expect(screen.queryByRole("region", { name: "Up next" })).not.toBeInTheDocument();
+  });
+
+  it("does not show the agenda from a filtered response once the filter is cleared", async () => {
+    const dispatch = api.getMockImplementation()!;
+    let resolveAll: ((records: unknown) => void) | undefined;
+    render(createElement(ApplicationsPage));
+    await screen.findByRole("region", { name: "Up next" });
+
+    const status = within(screen.getByRole("group", { name: "Filter applications" })).getByRole("combobox", { name: "Status" });
+    fireEvent.change(status, { target: { value: "Interview" } });
+    await waitFor(() => expect(api).toHaveBeenCalledWith(expect.stringContaining("status=Interview")));
+    await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
+    expect(screen.queryByRole("region", { name: "Up next" })).not.toBeInTheDocument();
+
+    api.mockImplementation((url: string, init?: RequestInit) => {
+      if (url.startsWith("/api/applications?") && !init?.method && !url.includes("status=")) {
+        return new Promise((resolve) => { resolveAll = resolve; });
+      }
+      return dispatch(url, init);
+    });
+    fireEvent.change(status, { target: { value: "All" } });
+    await waitFor(() => expect(resolveAll).toBeDefined());
+    expect(screen.queryByRole("region", { name: "Up next" })).not.toBeInTheDocument();
+
+    await act(async () => resolveAll?.([due, second]));
+    expect(await screen.findByRole("region", { name: "Up next" })).toBeInTheDocument();
+  });
+});
