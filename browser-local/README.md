@@ -1,5 +1,7 @@
 # JobTracker browser edition
 
+**[Open the public app](https://easy-job-application-tracker.pages.dev/)** to start using the tracker in your browser. No installation or sign-in is required.
+
 JobTracker is a browser-only job application tracker. Enter applications manually, switch between list, board, and calendar views, and compare a saved resume with a pasted job description. The tracker runs from static files. Manual tracking requires no database, account, API keys, browser extension, or AI service.
 
 Save a role with a company and job title, then mark it as applied when you submit your application. On the Applications page, follow-ups show what is overdue, due today, or coming up later this week.
@@ -37,22 +39,15 @@ Preview the production build using the URL Vite prints. Publish the full content
 
 ### Cloudflare Pages
 
-The public browser edition is hosted at `https://easy-job-application-tracker.pages.dev/` as a Direct Upload project. The Cloudflare workflow builds and tests this app and deploys the static output after changes reach `main`; pull requests do not deploy it. It uses no production database. This project uses Cloudflare's free static hosting; consult Cloudflare's current limits before increasing deployment frequency or adding paid features.
+The [public app](https://easy-job-application-tracker.pages.dev/) is served by the Cloudflare Pages Direct Upload project `easy-job-application-tracker`. The [Deploy browser-local to Cloudflare Pages workflow](../.github/workflows/cloudflare-browser-local.yml) runs when a push to `main` changes a path listed in the workflow. It installs dependencies, runs tests, builds the app, and uploads `browser-local/dist/` with Wrangler. Pull requests do not trigger this deployment. The static app uses browser storage and has no connection to the self-hosted app's production database.
 
-To enable the workflow, a repository administrator must store `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as GitHub Actions secrets. Create a dedicated Cloudflare token with Account → Cloudflare Pages → Edit permission restricted to the intended Cloudflare account, and keep the token private. Cloudflare's Pages Edit permission is account-scoped, so protect it accordingly. The token is used by GitHub Actions, not included in the app or its backups. Follow [Cloudflare's Direct Upload CI guide](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/) for the current setup steps. After merging the workflow, verify a successful run and the public site; a failed deployment leaves the previous site available. The workflow can also be run manually from `main`.
+After a matching change reaches `main`, check the [Cloudflare deployment runs](https://github.com/taejunoh/easy-job-application-tracker/actions/workflows/cloudflare-browser-local.yml) and open the public address to verify the update. To republish manually, open the same workflow in **Actions**, choose **Run workflow**, and select `main`.
 
-### GitHub Pages
+To configure this workflow in your own repository, create a Direct Upload project and add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as GitHub Actions repository secrets. Scope the token to the intended account with **Cloudflare Pages Edit** permission. Update the project name in the workflow if yours differs. See [Cloudflare's Direct Upload CI guide](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/).
 
-The **Browser-local Pages** workflow is prepared for manual publication from `main`. It builds this standalone app and publishes only `browser-local/dist/`; it does not use the production database or change the existing Vercel application. Merging the workflow does not publish the site.
+### Optional GitHub Pages hosting
 
-After the workflow is merged and publication is authorized:
-
-1. In the repository's **Settings → Pages**, select **GitHub Actions** as the build and deployment source.
-2. In **Actions → Browser-local Pages**, choose **Run workflow**, select `main`, and run it.
-3. Check that the run succeeded and open the Pages URL shown in the deployment. For this repository, the default project URL is expected to be `https://taejunoh.github.io/easy-job-application-tracker/`; use the URL reported by GitHub if it differs.
-4. Test a fictional application and a backup on the published site. Repeat the manual workflow after future changes when a new public version is desired.
-
-GitHub Pages is a separate origin from the existing site and other local addresses: it starts with an empty browser store and does not migrate existing applications. Export and import a backup explicitly if desired. Anyone who can access a backup can read the information in it. Clearing site data deletes the local store.
+For a separate GitHub Pages installation, select **GitHub Actions** in **Settings → Pages**, then run [Browser-local Pages](../.github/workflows/browser-local-pages.yml) manually from `main`. Use the URL shown in the deployment and verify that it has a dedicated hostname for browser storage. To move applications from another address, export a JSON backup there and restore it at the new address.
 
 ## Data and backups
 
