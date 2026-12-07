@@ -8,10 +8,12 @@ import { ApplicationBoard, ApplicationCalendar, ApplicationTabs, type Applicatio
 import { useApplicationChanges } from "@/components/ApplicationChanges";
 import Icon from "@/components/Icon";
 import PageHeader from "@/components/PageHeader";
+import UpNext from "@/components/UpNext";
 import { useClientApi } from "@/hooks/use-client-api";
 import { localCivilDate } from "@/lib/application-calendar";
 import type { ApplicationRecord } from "@/lib/application-record";
 import type { ClientApi } from "@/lib/client-api";
+import { groupFollowUps } from "@/lib/follow-ups";
 import { displayJobType } from "@/lib/location";
 import {
   ATTENTION_PARAM,
@@ -195,6 +197,10 @@ function ApplicationsView() {
     }
   }
 
+  // The loaded list is the full, unfiltered set only while no filter is active.
+  const filtersActive = Boolean(search.trim()) || statusFilter !== "All" || jobTypeFilter !== "All" || Boolean(attention);
+  const showAgenda = view === "list" && !filtersActive && groupFollowUps(applications, now).some((group) => group.applications.length > 0);
+
   return (
     <div className="applications-page" data-record-open={Boolean(selected)}>
       <PageHeader
@@ -202,6 +208,11 @@ function ApplicationsView() {
         subtitle="Keep every application, conversation, and next step in view."
       />
 
+      <div className="applications-workspace" data-agenda={showAgenda}>
+      <div className="up-next-wrap">
+        {showAgenda && <UpNext applications={applications} today={now} onOpen={openRecord} />}
+      </div>
+      <div className="applications-records">
       <div className="workspace-layout">
         <div className="workspace-records">
           <div className="workspace-header">
@@ -326,6 +337,8 @@ function ApplicationsView() {
             />
           </aside>
         )}
+      </div>
+      </div>
       </div>
     </div>
   );
