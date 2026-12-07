@@ -6,11 +6,14 @@ import ApplicationTable from "@/components/ApplicationTable";
 import ApplicationDetail from "@/components/ApplicationDetail";
 import { ApplicationBoard, ApplicationCalendar, ApplicationTabs, type ApplicationView } from "@/components/ApplicationViews";
 import { useApplicationChanges } from "@/components/ApplicationChanges";
+import Icon from "@/components/Icon";
 import PageHeader from "@/components/PageHeader";
+import UpNext from "@/components/UpNext";
 import { useClientApi } from "@/hooks/use-client-api";
 import { localCivilDate } from "@/lib/application-calendar";
 import type { ApplicationRecord } from "@/lib/application-record";
 import type { ClientApi } from "@/lib/client-api";
+import { groupFollowUps } from "@/lib/follow-ups";
 import { displayJobType } from "@/lib/location";
 import {
   ATTENTION_PARAM,
@@ -50,6 +53,8 @@ function ApplicationsView() {
   const [jobTypeFilter, setJobTypeFilter] = useState("All");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  // Whether `applications` came from an unfiltered request (the filter state can move ahead of the data).
+  const [loadedUnfiltered, setLoadedUnfiltered] = useState(false);
   const [refreshRevision, setRefreshRevision] = useState(0);
   const requestSequence = useRef(0);
   const mounted = useRef(false);
@@ -83,11 +88,14 @@ function ApplicationsView() {
   }
 
   const refreshApplications = useCallback(async () => {
+    // "Remote" filters on the client, so any job type other than "All" counts as filtered.
+    const unfiltered = !search && statusFilter === "All" && !attention && jobTypeFilter === "All";
     await loadLatestApplications(
       requestSequence,
       loadApplications,
       (data) => {
         setApplications(data);
+        setLoadedUnfiltered(unfiltered);
         setSelected((current) => current ? data.find(({ id }) => id === current.id) ?? current : current);
         setError("");
       },
@@ -96,7 +104,7 @@ function ApplicationsView() {
       },
       setLoading,
     );
-  }, [loadApplications]);
+  }, [loadApplications, search, statusFilter, jobTypeFilter, attention]);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -194,120 +202,134 @@ function ApplicationsView() {
     }
   }
 
+  // The loaded list is the full, unfiltered set only while no filter is active.
+  const filtersActive = Boolean(search) || statusFilter !== "All" || jobTypeFilter !== "All" || Boolean(attention);
+  const showAgenda = view === "list" && !filtersActive && loadedUnfiltered && groupFollowUps(applications, now).some((group) => group.applications.length > 0);
+
   return (
     <div className="applications-page" data-record-open={Boolean(selected)}>
       <PageHeader
-        eyebrow="Workspace / Applications"
         title="Applications"
         subtitle="Keep every application, conversation, and next step in view."
       />
 
-      <div className="workspace-header">
-        <ApplicationTabs view={view} onChange={setView} />
-        <div className="applications-toolbar" role="group" aria-label="Filter applications">
-          <label className="filter-field filter-search">
-            <span className="input-label">Search applications</span>
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by title or company"
-              className="field"
-            />
-          </label>
-          <label className="filter-field">
-            <span className="input-label">Status</span>
-            <span className="filter-select-control">
-              <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="field">
-                {STATUSES.map((s) => (
-                  <option key={s} value={s}>
-                    {s === "All" ? "All statuses" : s}
-                  </option>
-                ))}
-              </select>
-            </span>
-          </label>
-          <label className="filter-field">
-            <span className="input-label">Job type</span>
-            <span className="filter-select-control">
-              <select value={jobTypeFilter} onChange={(e) => setJobTypeFilter(e.target.value)} className="field">
-                {JOB_TYPES.map((t) => (
-                  <option key={t} value={t}>
-                    {t === "All" ? "All types" : t}
-                  </option>
-                ))}
-              </select>
-            </span>
-          </label>
-        </div>
-
-        {attention && (
-          <div className="attention-filter" role="status">
-            <span>
-              Showing stale applications: still Applied after {STALE_AFTER_DAYS}+ days.
-            </span>
-            <button type="button" className="secondary-button" onClick={clearAttentionFilter}>
-              Clear filter
-            </button>
-          </div>
-        )}
-
-        {error && (
-          <div role="alert" className="inline-alert mb-4">
-            {error}
-          </div>
-        )}
-
+      <div className="applications-workspace" data-agenda={showAgenda}>
+      <div className="up-next-wrap">
+        {showAgenda && <UpNext applications={applications} today={now} onOpen={openRecord} />}
       </div>
+      <div className="applications-records">
       <div className="workspace-layout">
-        <div className="workspace-views" aria-busy={loading}>
-          {loading && <p className="workspace-view-note workspace-loading" role="status">Loading applications…</p>}
-          <section role="tabpanel" id="application-view-list" aria-labelledby="application-tab-list" hidden={view !== "list"}>
-            <div className="workspace-view-heading">
-              <h2>All applications</h2>
-              <span className="workspace-mono">{visibleApplications.length} shown</span>
+        <div className="workspace-records">
+          <div className="workspace-header">
+            <div className="workspace-toolbar">
+              <div className="applications-toolbar" role="group" aria-label="Filter applications">
+                <label className="filter-field filter-search">
+                  <span className="sr-only">Search applications</span>
+                  <span className="search-control">
+                    <Icon name="search" size={16} className="search-icon" />
+                    <input
+                      type="text"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder="Search by title or company"
+                      className="field"
+                    />
+                  </span>
+                </label>
+                <label className="filter-field filter-select">
+                  <span className="sr-only">Status</span>
+                  <span className="filter-select-control">
+                    <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="field">
+                      {STATUSES.map((s) => (
+                        <option key={s} value={s}>
+                          {s === "All" ? "All statuses" : s}
+                        </option>
+                      ))}
+                    </select>
+                  </span>
+                </label>
+                <label className="filter-field filter-select">
+                  <span className="sr-only">Job type</span>
+                  <span className="filter-select-control">
+                    <select value={jobTypeFilter} onChange={(e) => setJobTypeFilter(e.target.value)} className="field">
+                      {JOB_TYPES.map((t) => (
+                        <option key={t} value={t}>
+                          {t === "All" ? "All types" : t}
+                        </option>
+                      ))}
+                    </select>
+                  </span>
+                </label>
+              </div>
+              <ApplicationTabs view={view} onChange={setView} />
             </div>
-            <ApplicationTable
-              applications={visibleApplications}
-              onStatusChange={handleStatusChange}
-              selectedId={selectedId}
-              onOpen={openRecord}
-            />
-          </section>
-          <section role="tabpanel" id="application-view-board" aria-labelledby="application-tab-board" hidden={view !== "board"}>
-            {view === "board" && <>
+
+            {attention && (
+              <div className="attention-filter" role="status">
+                <span>
+                  Showing stale applications: still Applied after {STALE_AFTER_DAYS}+ days.
+                </span>
+                <button type="button" className="secondary-button button-small" onClick={clearAttentionFilter}>
+                  Clear filter
+                </button>
+              </div>
+            )}
+
+            {error && (
+              <div role="alert" className="inline-alert">
+                {error}
+              </div>
+            )}
+          </div>
+          <div className="workspace-views" aria-busy={loading}>
+            {loading && <p className="workspace-view-note workspace-loading" role="status">Loading applications…</p>}
+            <section role="tabpanel" id="application-view-list" aria-labelledby="application-tab-list" hidden={view !== "list"}>
               <div className="workspace-view-heading">
-                <h2>Applications by status</h2>
+                <h2>All applications</h2>
                 <span className="workspace-mono">{visibleApplications.length} shown</span>
               </div>
-              <ApplicationBoard applications={visibleApplications} selectedId={selectedId} onOpen={openRecord} />
-            </>}
-          </section>
-          <section role="tabpanel" id="application-view-calendar" aria-labelledby="application-tab-calendar" hidden={view !== "calendar"}>
-            {view === "calendar" && <ApplicationCalendar
-              applications={visibleApplications}
-              selectedId={selectedId}
-              onOpen={openRecord}
-              today={localCivilDate(now)}
-              offset={weekOffset}
-              onChangeWeek={setWeekOffset}
-            />}
-          </section>
+              <ApplicationTable
+                applications={visibleApplications}
+                onStatusChange={handleStatusChange}
+                selectedId={selectedId}
+                onOpen={openRecord}
+              />
+            </section>
+            <section role="tabpanel" id="application-view-board" aria-labelledby="application-tab-board" hidden={view !== "board"}>
+              {view === "board" && <>
+                <div className="workspace-view-heading">
+                  <h2>Applications by status</h2>
+                  <span className="workspace-mono">{visibleApplications.length} shown</span>
+                </div>
+                <ApplicationBoard applications={visibleApplications} selectedId={selectedId} onOpen={openRecord} />
+              </>}
+            </section>
+            <section role="tabpanel" id="application-view-calendar" aria-labelledby="application-tab-calendar" hidden={view !== "calendar"}>
+              {view === "calendar" && <ApplicationCalendar
+                applications={visibleApplications}
+                selectedId={selectedId}
+                onOpen={openRecord}
+                today={localCivilDate(now)}
+                offset={weekOffset}
+                onChangeWeek={setWeekOffset}
+              />}
+            </section>
+          </div>
         </div>
         {selected && (
           <aside className="workspace-record-panel" aria-label="Application record" onKeyDown={(event) => {
             if (event.key === "Escape" && !event.defaultPrevented && canLeaveRecord()) closeRecord();
           }}>
             <div className="workspace-record-bar">
-              <p className="eyebrow">Application record</p>
+              <p className="workspace-record-label">Application record</p>
               <button
                 ref={closeButton}
                 type="button"
-                className="secondary-button workspace-record-close"
+                className="secondary-button button-small workspace-record-close"
                 onClick={() => { if (canLeaveRecord()) closeRecord(); }}
               >
-                <span className="workspace-record-close-label">Close<span className="sr-only"> application record</span> <span aria-hidden="true">×</span></span>
-                <span className="workspace-record-back-label"><span aria-hidden="true">← </span>Back to view</span>
+                <span className="workspace-record-close-label">Close<span className="sr-only"> application record</span> <Icon name="x" size={14} /></span>
+                <span className="workspace-record-back-label"><Icon name="chevron-left" size={14} />Back to view</span>
               </button>
             </div>
             <ApplicationDetail
@@ -320,6 +342,8 @@ function ApplicationsView() {
             />
           </aside>
         )}
+      </div>
+      </div>
       </div>
     </div>
   );

@@ -12,16 +12,14 @@ import { createPortal } from "react-dom";
 export const PageHeaderSlotContext = createContext<HTMLElement | null>(null);
 
 interface PageHeaderProps {
-  eyebrow: string;
   title: string;
   subtitle?: string;
 }
 
-export default function PageHeader({ eyebrow, title, subtitle }: PageHeaderProps) {
+export default function PageHeader({ title, subtitle }: PageHeaderProps) {
   const slot = useContext(PageHeaderSlotContext);
   const header = (
     <header className="page-header">
-      <p className="eyebrow">{eyebrow}</p>
       <h1 className="page-title">{title}</h1>
       {subtitle && <p className="page-subtitle">{subtitle}</p>}
     </header>

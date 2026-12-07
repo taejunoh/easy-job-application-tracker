@@ -1,5 +1,6 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import UrlInputWrapper from "@/components/UrlInputWrapper";
 
 interface AddApplicationPanelProps {
@@ -23,12 +24,11 @@ export default function AddApplicationPanel({
     >
       <div className="panel-heading-row">
         <div>
-          <p className="eyebrow">Journal entry</p>
           <h2 id="add-application-heading" className="panel-heading">Add application</h2>
         </div>
         {onClose && (
           <button type="button" className="icon-button" onClick={onClose} aria-label="Close add application">
-            <span aria-hidden="true">×</span>
+            <Icon name="x" size={16} />
           </button>
         )}
       </div>

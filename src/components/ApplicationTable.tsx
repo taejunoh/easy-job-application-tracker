@@ -47,7 +47,7 @@ export default function ApplicationTable({
 
   if (applications.length === 0) {
     return (
-      <div className="applications-empty card empty-state" role="status">
+      <div className="applications-empty empty-state" role="status">
         <strong>No applications found.</strong>
         <span>Use the Add application button above to paste your first job URL.</span>
       </div>
@@ -61,14 +61,14 @@ export default function ApplicationTable({
 
   return (
     <div className="applications-table-shell">
-      <table className="applications-table">
+      <table className="applications-table" role="table">
         <caption className="sr-only">Your job applications</caption>
-        <thead>
-          <tr>
+        <thead role="rowgroup">
+          <tr role="row">
             {SORTABLE_COLUMNS.map(({ key, label }) => {
               const ariaSort = ariaSortFor(sort, key);
               return (
-                <th key={key} scope="col" aria-sort={ariaSort} className={`application-column-${key}`}>
+                <th key={key} scope="col" role="columnheader" aria-sort={ariaSort} className={`application-column-${key}`}>
                   <button
                     type="button"
                     className="sort-button"
@@ -82,24 +82,28 @@ export default function ApplicationTable({
                 </th>
               );
             })}
-            <th scope="col" className="application-extra">Last updated</th>
-            <th scope="col" className="application-location-cell">Location</th>
-            <th scope="col" className="application-extra application-type-cell">Type</th>
-            <th scope="col" className="application-extra">Next step</th>
-            <th scope="col" className="application-arrow-cell"><span className="sr-only">Open record</span></th>
+            <th scope="col" role="columnheader" className="application-extra">Last updated</th>
+            <th scope="col" role="columnheader" className="application-location-cell">Location</th>
+            <th scope="col" role="columnheader" className="application-extra application-type-cell">Type</th>
+            <th scope="col" role="columnheader" className="application-extra">Next step</th>
+            <th scope="col" role="columnheader" className="application-arrow-cell"><span className="sr-only">Open record</span></th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           {sorted.map((application) => {
             const detailHref = `/applications/${application.id}`;
             const date = new Date(application.appliedDate);
             const updated = application.updatedAt ? new Date(application.updatedAt) : null;
             const step = application.nextStep || nextStep(application, now);
+            const updatedLabel = updated && Number.isFinite(updated.getTime()) ? updated.toLocaleDateString() : null;
+            const location = normalizeLocation(application.location);
+            const type = displayJobType(application);
             const isSelected = application.id === selectedId;
 
             return (
               <tr
                 key={application.id}
+                role="row"
                 tabIndex={onOpen ? undefined : 0}
                 className="application-row application-card"
                 data-selected={isSelected}
@@ -115,8 +119,7 @@ export default function ApplicationTable({
                   }
                 }}
               >
-                <td className="application-cell application-company-cell" data-label="Company">
-                  <span className="workspace-initial" aria-hidden="true">{[...application.company.trim()][0]?.toUpperCase() || "·"}</span>
+                <td role="cell" className="application-cell application-company-cell" data-label="Company">
                   <div className="application-company-identity">
                     <a
                       className="application-company-link"
@@ -134,7 +137,7 @@ export default function ApplicationTable({
                     </a>
                   </div>
                 </td>
-                <td className="application-cell application-title-cell" data-label="Job Title">
+                <td role="cell" className="application-cell application-title-cell" data-label="Job Title">
                   <a
                     className="application-title-link"
                     href={detailHref}
@@ -149,7 +152,7 @@ export default function ApplicationTable({
                     {application.jobTitle}
                   </a>
                 </td>
-                <td className="application-cell application-status-cell" data-label="Status">
+                <td role="cell" className="application-cell application-status-cell" data-label="Status">
                   <StatusEditor
                     id={application.id}
                     jobTitle={application.jobTitle}
@@ -158,29 +161,47 @@ export default function ApplicationTable({
                     readOnlyReason={writesStopped ? READ_ONLY_MESSAGE : undefined}
                   />
                 </td>
-                <td className="application-cell application-date-cell" data-label="Date Applied">
+                <td role="cell" className="application-cell application-date-cell" data-label="Date Applied">
                   <time dateTime={application.appliedDate}>{date.toLocaleDateString()}</time>
                 </td>
-                <td className="application-cell application-extra application-updated-cell" data-label="Last updated">
-                  {updated && Number.isFinite(updated.getTime()) ? (
-                    <time dateTime={application.updatedAt ?? undefined}>{updated.toLocaleDateString()}</time>
+                <td
+                  role="cell"
+                  className="application-cell application-extra application-updated-cell"
+                  data-label="Last updated"
+                  data-empty={updatedLabel === null ? "true" : undefined}
+                >
+                  {updatedLabel !== null ? (
+                    <time dateTime={application.updatedAt ?? undefined}>{updatedLabel}</time>
                   ) : (
                     "-"
                   )}
                 </td>
-                <td className="application-cell application-location-cell" data-label="Location">
-                  {normalizeLocation(application.location) || "-"}
-                </td>
-                <td className="application-cell application-extra application-type-cell" data-label="Type">
-                  {displayJobType(application) || "-"}
+                <td
+                  role="cell"
+                  className="application-cell application-location-cell"
+                  data-label="Location"
+                  data-empty={location ? undefined : "true"}
+                >
+                  {location || "-"}
                 </td>
                 <td
+                  role="cell"
+                  className="application-cell application-extra application-type-cell"
+                  data-label="Type"
+                  data-empty={type ? undefined : "true"}
+                  data-duplicate={type && location.toLowerCase() === type.toLowerCase() ? "true" : undefined}
+                >
+                  {type || "-"}
+                </td>
+                <td
+                  role="cell"
                   className={`application-cell application-extra application-next-step-cell${step === "-" ? "" : " has-next-step"}`}
                   data-label="Next step"
+                  data-empty={step === "-" ? "true" : undefined}
                 >
                   {step}
                 </td>
-                <td className="application-cell application-arrow-cell" aria-hidden="true">›</td>
+                <td role="cell" className="application-cell application-arrow-cell" aria-hidden="true">›</td>
               </tr>
             );
           })}

@@ -1,29 +1,19 @@
-const statusStyles: Record<string, string> = {
-  Applied: "status-applied",
-  Interview: "status-interview",
-  Offer: "status-offer",
-  Rejected: "status-rejected",
-};
-
-const statusIcons: Record<string, string> = {
-  Applied: "○",
-  Interview: "◐",
-  Offer: "★",
-  Rejected: "×",
+const statusSlugs: Record<string, string> = {
+  Applied: "applied",
+  Interview: "interview",
+  Offer: "offer",
+  Rejected: "rejected",
 };
 
 interface StatusBadgeProps {
   status: string;
 }
 
+/** Colours come from `[data-status]` in globals.css; any other status gets the neutral default. */
 export default function StatusBadge({ status }: StatusBadgeProps) {
+  const slug = statusSlugs[status] ?? "other";
   return (
-    <span
-      className={`px-2 py-0.5 rounded-full text-xs ${
-        statusStyles[status] || "bg-gray-800 text-gray-400"
-      }`}
-    >
-      <span aria-hidden="true">{statusIcons[status] || "•"}</span>
+    <span className={`status-chip status-${slug}`} data-status={status}>
       <span data-status-label>{status}</span>
     </span>
   );

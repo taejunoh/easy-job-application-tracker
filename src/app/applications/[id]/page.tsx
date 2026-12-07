@@ -29,11 +29,11 @@ export default function ApplicationDetailPage({
   }, [api, id]);
 
   if (error) {
-    return <div role="alert" className="text-red-400">{error}</div>;
+    return <div role="alert" className="inline-alert">{error}</div>;
   }
 
   if (!application) {
-    return <div className="text-gray-400">Loading...</div>;
+    return <div className="loading-state">Loading...</div>;
   }
 
   return <ApplicationDetail key={application.id} application={application} />;

@@ -276,22 +276,22 @@ export function ExtensionInstallations({ api, origins = [] }: Props) {
 }
 
 const extensionInstallationsStyles = `
-.extension-installations { margin-top: 1.25rem; max-width: 46rem; padding: clamp(1rem, 3vw, 1.6rem); }
+.extension-installations { margin-top: 1.25rem; max-width: 46rem; padding: clamp(1rem, 3vw, 1.5rem); }
 .extension-controls { align-items: end; display: grid; gap: 0.75rem; grid-template-columns: minmax(0, 1fr) auto; margin-top: 1rem; }
-.extension-installations .field { background: var(--surface); color: var(--text); min-width: 0; }
+.extension-controls .primary-button { min-height: 40px; }
 .extension-installations ul { list-style: none; margin: 1rem 0 0; padding: 0; }
 .extension-installations .primary-button { white-space: nowrap; }
-.pairing-secret-panel { background: #eef4ef; border: 1px solid #b9cec3; border-radius: 0.5rem; margin: 1rem 0; padding: 0.9rem; }
-.pairing-secret { color: var(--primary); display: block; font-size: 0.9rem; overflow-wrap: anywhere; }
+.pairing-secret-panel { background: var(--sunk); border: 1px solid var(--line); border-radius: 8px; margin: 1rem 0; padding: 0.9rem; }
+.pairing-secret { color: var(--ink); display: block; font-family: var(--font-mono); font-size: 0.9rem; overflow-wrap: anywhere; }
 .pairing-dismiss { margin-top: 0.65rem; }
-.installation-item { background: #f7f8f4; border: 1px solid var(--border); border-radius: 0.5rem; list-style: none; margin-top: 0.65rem; padding: 0.85rem; }
+.installation-item { background: var(--sunk); border: 1px solid var(--line); border-radius: 8px; list-style: none; margin-top: 0.65rem; padding: 0.85rem; }
 .installation-name, .installation-origin, .installation-id, .installation-status, .extension-origin-hint { overflow-wrap: anywhere; }
-.installation-name { color: var(--text); font-size: 0.9rem; font-weight: 600; }
+.installation-name { color: var(--ink); font-size: 0.9rem; font-weight: 600; }
 .installation-origin, .installation-id, .installation-status { color: var(--muted); font-size: 0.78rem; margin-top: 0.35rem; }
 .extension-origin-hint { color: var(--muted); font-size: 0.75rem; margin: 0.5rem 0 0; }
-.extension-installations .danger-link { background: none; border: none; color: var(--destructive); cursor: pointer; font-size: 0.8rem; min-height: 44px; padding: 0; text-decoration: underline; }
+.extension-installations .danger-link { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 0.8rem; min-height: 38px; padding: 0; text-decoration: underline; }
 .extension-installations .danger-link:disabled { color: var(--muted); cursor: not-allowed; text-decoration: none; }
-.extension-installations .inline-alert { margin-top: 0.8rem; padding: 0.65rem 0.8rem; }
+.extension-installations .inline-alert { margin-top: 0.8rem; }
 @media (max-width: 560px) { .extension-controls { grid-template-columns: 1fr; } .extension-installations .primary-button { width: 100%; } }
 `;
 

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useApplicationChanges } from "@/components/ApplicationChanges";
 import PageHeader from "@/components/PageHeader";
@@ -25,10 +26,10 @@ interface Stats {
   }>;
 }
 
-const ATTENTION_COLORS = {
-  stale: "metric-stale",
-  interview: "metric-interview",
-  offer: "metric-offer",
+const ATTENTION_STATUS = {
+  stale: "Applied",
+  interview: "Interview",
+  offer: "Offer",
 } as const;
 
 export default function DashboardPage() {
@@ -82,9 +83,8 @@ export default function DashboardPage() {
       <DashboardHeader />
 
       <section className="pipeline-section" aria-labelledby="pipeline-heading">
-        <p className="eyebrow">Active pipeline</p>
         <h2 id="pipeline-heading" className="section-title">What needs your attention</h2>
-        <div className="metric-grid metric-grid-primary">
+        <div className="attention-panel card">
           {buildAttentionItems({
             stale: staleCount,
             interview: stats.interview,
@@ -95,7 +95,7 @@ export default function DashboardPage() {
               label={item.label}
               hint={item.hint}
               value={item.count}
-              color={ATTENTION_COLORS[item.key]}
+              status={ATTENTION_STATUS[item.key]}
               href={item.count === null ? undefined : item.href}
             />
           ))}
@@ -103,17 +103,21 @@ export default function DashboardPage() {
       </section>
 
       <section aria-label="Supporting statistics" className="supporting-stats">
-        <div className="metric-grid metric-grid-supporting">
-          <StatCard label="Total" value={stats.total} color="metric-total" />
-          <StatCard label="Applied" value={stats.applied} color="metric-applied" />
-          <StatCard label="Rejected" value={stats.rejected} color="metric-rejected" />
-          <StatCard label="This Week" value={stats.weeklyCount} color="metric-week" />
-          <StatCard label="This Month" value={stats.monthlyCount} color="metric-month" />
+        <div className="supporting-row">
+          <div className="pipeline-strip">
+            <PipelineLink href="/applications" label="Total" value={stats.total} />
+            <PipelineLink href="/applications?status=Applied" label="Applied" value={stats.applied} status="Applied" />
+            <PipelineLink href="/applications?status=Rejected" label="Rejected" value={stats.rejected} status="Rejected" />
+          </div>
+          <p className="supporting-period">
+            <span className="period-item"><span className="stat-label">This Week</span> <span className="stat-value">{stats.weeklyCount}</span></span>
+            <span aria-hidden="true">·</span>
+            <span className="period-item"><span className="stat-label">This Month</span> <span className="stat-value">{stats.monthlyCount}</span></span>
+          </p>
         </div>
       </section>
 
       <section className="recent-section" aria-labelledby="recent-heading">
-        <p className="eyebrow">Your journal</p>
         <h2 id="recent-heading" className="section-title">Recent Applications</h2>
         <div className="recent-list card" role="list">
           {stats.recentApplications.length === 0 ? (
@@ -128,12 +132,10 @@ export default function DashboardPage() {
                   <div className="recent-title">{application.jobTitle}</div>
                   <div className="recent-company">{application.company}</div>
                 </div>
-                <div className="recent-meta">
-                  <time dateTime={application.appliedDate} className="recent-date">
-                    {new Date(application.appliedDate).toLocaleDateString()}
-                  </time>
-                  <StatusBadge status={application.status} />
-                </div>
+                <time dateTime={application.appliedDate} className="recent-date">
+                  {new Date(application.appliedDate).toLocaleDateString()}
+                </time>
+                <StatusBadge status={application.status} />
               </div>
             ))
           )}
@@ -143,10 +145,29 @@ export default function DashboardPage() {
   );
 }
 
+function PipelineLink({
+  href,
+  label,
+  value,
+  status,
+}: {
+  href: string;
+  label: string;
+  value: number;
+  status?: string;
+}) {
+  return (
+    <Link href={href} className="pipeline-item" data-status={status}>
+      <i className={`stat-dot${status ? "" : " stat-dot-all"}`} aria-hidden="true" />
+      <span className="stat-label">{label}</span>
+      <span className="stat-value">{value}</span>
+    </Link>
+  );
+}
+
 function DashboardHeader() {
   return (
     <PageHeader
-      eyebrow="Your work in motion"
       title="Dashboard"
       subtitle="Keep a clear record of every opportunity."
     />
