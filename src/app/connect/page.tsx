@@ -53,18 +53,15 @@ export default function ConnectPage() {
       <main className="w-full max-w-md" aria-labelledby="connect-title">
         <div className="connect-topline">
           <div className="connect-brand">
-            JOBTRACKER
+            <span aria-hidden="true">J/</span>JobTracker
           </div>
           <div className="connect-state">
-            <span className="h-1.5 w-1.5 rounded-full bg-amber-400" aria-hidden="true" />
+            <i className="connect-dot" aria-hidden="true" />
             Access locked
           </div>
         </div>
 
         <section className="connect-card">
-          <p className="connect-eyebrow">
-            Single-user console
-          </p>
           <h1 id="connect-title" className="page-title">
             Connect to your tracker
           </h1>
@@ -137,27 +134,24 @@ export default function ConnectPage() {
 }
 
 const connectStyles = `
-.connect-page { align-items: center; background: var(--canvas); display: flex; justify-content: center; min-height: 100dvh; padding: 2.5rem 1rem; }
+.connect-page { align-items: center; background: var(--bg); display: flex; justify-content: center; min-height: 100dvh; padding: 2.5rem 1rem; }
 .connect-page main { min-width: 0; width: 100%; }
-.connect-topline { align-items: center; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; margin-bottom: 1.25rem; padding-bottom: 0.8rem; }
-.connect-brand { color: var(--primary); font-family: var(--font-mono); font-size: 0.85rem; font-weight: 800; letter-spacing: 0.08em; }
-.connect-state { align-items: center; color: var(--muted); display: flex; font-family: var(--font-mono); font-size: 0.68rem; gap: 0.45rem; letter-spacing: 0.1em; text-transform: uppercase; }
-.connect-card { background: var(--surface); border: 1px solid var(--border); border-radius: 0.75rem; box-shadow: var(--shadow); padding: clamp(1.25rem, 4vw, 2rem); }
-.connect-eyebrow, .connect-footer { color: var(--muted); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; }
-.connect-eyebrow { margin: 0 0 0.75rem; }
-.connect-card .page-title { font-size: clamp(1.8rem, 5vw, 2.4rem); }
+.connect-topline { align-items: center; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; margin-bottom: 1.25rem; padding-bottom: 0.8rem; }
+.connect-brand { align-items: center; color: var(--ink); display: inline-flex; font-size: 17px; font-weight: 600; gap: 10px; letter-spacing: -0.01em; }
+.connect-brand span { background: var(--ink); border-radius: 5px; color: #fff; display: grid; font: 600 12px/1 var(--font-mono); height: 24px; place-items: center; width: 24px; }
+.connect-state { align-items: center; color: var(--muted); display: flex; font-size: 13px; gap: 8px; }
+.connect-dot { background: var(--warn); border-radius: 50%; flex: none; height: 8px; width: 8px; }
+.connect-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 32px; }
 .connect-copy, .connect-help { color: var(--muted); line-height: 1.55; }
 .connect-copy { font-size: 0.9rem; margin: 0.75rem 0 0; }
 .connect-form { margin-top: 1.75rem; }
-.connect-token { background: var(--surface); border: 1px solid var(--border); color: var(--text); display: block; font-family: var(--font-mono); margin-top: 0.1rem; min-width: 0; width: 100%; }
-.connect-token::placeholder { color: var(--muted); opacity: 1; }
-.connect-token:disabled { cursor: wait; opacity: 0.6; }
+.connect-token { display: block; font-family: var(--font-mono); margin-top: 0.1rem; }
 .connect-help { font-size: 0.78rem; margin: 0.45rem 0 0; }
 .connect-status { color: var(--muted); font-size: 0.88rem; min-height: 1.5rem; margin: 0.9rem 0 0; }
-.connect-error { color: var(--destructive); }
+.connect-error { color: var(--danger); }
 .connect-submit { margin-top: 0.7rem; width: 100%; }
-.connect-submit:disabled { background: #dfe5df; border-color: #c8d1c9; color: var(--muted); cursor: not-allowed; opacity: 0.72; }
-.connect-footer { margin: 1rem 0 0; text-align: center; }
+.connect-submit:disabled { background: var(--sunk); border-color: var(--line-strong); color: var(--muted); cursor: not-allowed; opacity: 1; }
+.connect-footer { color: var(--muted); font-size: 13px; margin: 1rem 0 0; text-align: center; }
 `;
 
 function connectionError(status: number): string {

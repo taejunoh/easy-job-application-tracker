@@ -198,7 +198,6 @@ export default function SettingsPage() {
             <input
               type="file"
               accept=".pdf,.txt"
-              className="hidden"
               disabled={uploading}
               onChange={async (e) => {
                 const file = e.target.files?.[0];
@@ -260,7 +259,7 @@ export default function SettingsPage() {
         {message && (
           <div
             role={messageIsError ? "alert" : "status"}
-            className={`mt-3 text-sm ${messageIsError ? "text-red-400" : "text-gray-300"}`}
+            className={`settings-message${messageIsError ? " is-error" : ""}`}
           >
             {message}
           </div>
@@ -273,18 +272,21 @@ export default function SettingsPage() {
 }
 
 const settingsStyles = `
-.settings-card { max-width: 46rem; padding: clamp(1rem, 3vw, 1.6rem); }
+.settings-card { max-width: 46rem; padding: clamp(1rem, 3vw, 1.5rem); }
 .settings-field { margin-top: 1rem; min-width: 0; }
 .settings-key-row { align-items: stretch; display: flex; gap: 0.5rem; min-width: 0; }
 .settings-key-row .field { flex: 1 1 auto; min-width: 0; }
 .settings-card > .panel-heading:not(:first-child) { border-top: 1px solid var(--border); margin-top: 1.5rem; padding-top: 1.5rem; }
-.settings-status { background: #f2f5f0; border: 1px solid var(--border); border-radius: 0.5rem; margin-top: 1rem; padding: 0.8rem; }
-.settings-status-value { color: var(--text); font-size: 0.9rem; }
-.status-ok { color: #245e3a; font-size: 0.8rem; margin-left: 0.5rem; }
+.settings-card > .panel-copy { margin-top: 0.25rem; }
+.settings-status { background: var(--sunk); border: 1px solid var(--line); border-radius: 8px; margin-top: 1rem; padding: 0.8rem; }
+.settings-status-value { color: var(--ink); font-size: 0.9rem; }
+.status-ok { color: var(--success); font-size: 0.8rem; margin-left: 0.5rem; }
 .settings-visibility-button { flex: 0 0 auto; }
 .settings-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1rem; }
-.upload-control { align-items: center; background: #eef4ef; border: 1px solid #b9cec3; border-radius: 0.5rem; color: var(--primary); cursor: pointer; display: inline-flex; font-size: 0.85rem; font-weight: 600; min-height: 44px; padding: 0.6rem 0.8rem; }
+.upload-control { align-items: center; color: var(--ink-2); display: flex; flex-wrap: wrap; font-size: 13px; font-weight: 600; gap: 8px 12px; }
 .resume-textarea { line-height: 1.5; resize: vertical; }
+.settings-message { color: var(--ink-2); font-size: 14px; margin-top: 0.75rem; }
+.settings-message.is-error { color: var(--danger); }
 `;
 
 interface SettingsResponse {

@@ -111,6 +111,8 @@
 .secondary-button:hover:not(:disabled) { background: var(--sunk); }
 .danger-button { background: var(--surface); border: 1px solid #efc9cc; color: var(--danger); padding: 0.5rem 1rem; }
 .danger-button:hover:not(:disabled) { background: var(--danger-soft); }
+.danger-button.danger-button-solid { background: var(--danger); border-color: var(--danger); color: #fff; }
+.danger-button.danger-button-solid:hover:not(:disabled) { background: #861e25; border-color: #861e25; }
 .primary-button:active:not(:disabled), .secondary-button:active:not(:disabled), .danger-button:active:not(:disabled) { transform: translateY(1px); }
 .primary-button:disabled, .secondary-button:disabled, .danger-button:disabled { cursor: not-allowed; opacity: 0.55; }
 .primary-button.button-small, .secondary-button.button-small, .danger-button.button-small { font-size: 13px; min-height: 32px; padding: 0 10px; }
@@ -143,16 +145,22 @@ input[type="file"]:disabled::file-selector-button { cursor: not-allowed; }
 .inline-field-label, .field-label { display: block; min-width: 0; width: 100%; }
 .inline-field-label { flex: 1; }
 
-/* Add-application tabs (restyled with the other segmented controls later) */
-.input-tabs { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-bottom: 0.65rem; }
-.input-tab { background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm); color: var(--muted); cursor: pointer; font-size: 13px; font-weight: 600; min-height: 32px; padding: 0 12px; }
-.input-tab[aria-selected="true"] { background: var(--surface); border-color: var(--line); color: var(--ink); }
-.url-input .field { background: var(--surface) !important; border: 1px solid var(--line-strong) !important; color: var(--ink) !important; }
-.url-input .field::placeholder { color: #7b8497; opacity: 1; }
-.url-input .primary-button { background: var(--accent) !important; border-color: var(--accent) !important; color: #fff !important; }
-.confirmation-card { background: var(--surface) !important; border-color: var(--line) !important; }
-.confirmation-card .text-gray-500, .manual-fields .text-gray-500 { color: var(--muted) !important; }
-.confirmation-card .extracted-warning { color: var(--warn) !important; }
+/* Add-application form */
+.input-tabs { background: var(--sunk); border-radius: 8px; display: inline-flex; gap: 2px; margin-bottom: 12px; padding: 3px; }
+.input-tab { background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm); color: var(--muted); cursor: pointer; font-size: 13px; font-weight: 600; height: 30px; padding: 0 12px; transition: background 120ms var(--ease), color 120ms var(--ease); }
+.input-tab:hover:not(:disabled) { color: var(--ink); }
+.input-tab[aria-selected="true"] { background: var(--surface); border-color: var(--line); box-shadow: 0 1px 2px rgb(19 26 42 / 8%); color: var(--ink); }
+.input-tab:disabled { cursor: not-allowed; opacity: 0.55; }
+.url-form { align-items: flex-end; display: flex; gap: 8px; }
+.form-stack { display: grid; gap: 12px; }
+.form-row { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
+.manual-fields { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.confirmation-card { background: var(--sunk); border: 1px solid var(--line); border-radius: 8px; margin-top: 12px; padding: 16px; }
+.confirmation-fields { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 12px; }
+.extracted-warning { color: var(--warn); font-size: 13px; margin-bottom: 12px; }
+.form-error, .form-success { font-size: 13px; margin-top: 8px; }
+.form-error { color: var(--danger); }
+.form-success { color: var(--success); }
 
 /* Notices */
 .read-only-banner { background: var(--warn-soft); border: 1px solid #ecd2a1; border-radius: 8px; color: var(--warn); margin-bottom: 16px; padding: 10px 12px; }
@@ -211,7 +219,7 @@ input[type="file"]:disabled::file-selector-button { cursor: not-allowed; }
   .sidebar-signout-error { position: static; width: auto; }
   .app-main { padding: 20px 16px 40px; }
   .app-main > .shell-add-toggle-row { align-self: start; }
-  .manual-fields, .confirmation-fields { grid-template-columns: 1fr !important; }
+  .manual-fields, .confirmation-fields { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
   .attention-panel { grid-template-columns: minmax(0, 1fr); }
@@ -233,6 +241,7 @@ input[type="file"]:disabled::file-selector-button { cursor: not-allowed; }
 @media (max-width: 768px), (pointer: coarse) {
   .primary-button, .secondary-button, .danger-button, .primary-button.button-small, .secondary-button.button-small, .danger-button.button-small,
   .sidebar-signout, .input-tab, .pipeline-item, .field:not(textarea), input:not([type="file"], [type="checkbox"], [type="radio"], [type="hidden"]), select { min-height: 44px; }
+  .input-tab { height: auto; }
   .icon-button { height: 44px; width: 44px; }
   .field, input:not([type="file"], [type="checkbox"], [type="radio"], [type="hidden"]), select, textarea { font-size: 16px; }
 }

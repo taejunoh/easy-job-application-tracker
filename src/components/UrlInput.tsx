@@ -235,11 +235,7 @@ export default function UrlInput({ manualEntryEnabled = false }: UrlInputProps) 
           onKeyDown={handleTabKeyDown}
           onClick={() => selectMode("url")}
           disabled={loading}
-          className={`input-tab px-3 py-1 text-xs rounded ${
-            mode === "url"
-              ? "bg-gray-700 text-white"
-              : "text-gray-400 hover:text-gray-200"
-          }`}
+          className="input-tab"
         >
           URL
         </button>
@@ -254,11 +250,7 @@ export default function UrlInput({ manualEntryEnabled = false }: UrlInputProps) 
           onKeyDown={handleTabKeyDown}
           onClick={() => selectMode("text")}
           disabled={loading}
-          className={`input-tab px-3 py-1 text-xs rounded ${
-            mode === "text"
-              ? "bg-gray-700 text-white"
-              : "text-gray-400 hover:text-gray-200"
-          }`}
+          className="input-tab"
         >
           Paste Text
         </button>
@@ -275,11 +267,7 @@ export default function UrlInput({ manualEntryEnabled = false }: UrlInputProps) 
             onKeyDown={handleTabKeyDown}
             onClick={() => selectMode("manual")}
             disabled={loading}
-            className={`input-tab px-3 py-1 text-xs rounded ${
-              mode === "manual"
-                ? "bg-gray-700 text-white"
-                : "text-gray-400 hover:text-gray-200"
-            }`}
+            className="input-tab"
           >
             Manual
           </button>
@@ -289,16 +277,16 @@ export default function UrlInput({ manualEntryEnabled = false }: UrlInputProps) 
 
       {/* URL mode */}
       {mode === "url" && !extracted && (
-        <form id="url-panel" role="tabpanel" aria-labelledby="url-tab" onSubmit={handleExtractUrl} className="flex items-center gap-2">
+        <form id="url-panel" role="tabpanel" aria-labelledby="url-tab" onSubmit={handleExtractUrl} className="url-form">
           <label className="inline-field-label" htmlFor="url-input">
             <span className="input-label">Job URL</span>
-            <input id="url-input" type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Paste job URL here..." className="field w-full min-w-0 bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-blue-500" disabled={loading} />
+            <input id="url-input" type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Paste job URL here..." className="field" disabled={loading} />
           </label>
           <button
             type="submit"
             disabled={writesStopped || loading || !url.trim()}
             title={stoppedTitle}
-            className="primary-button px-4 py-2 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="primary-button"
           >
             {loading ? "Extracting..." : "+ Add"}
           </button>
@@ -307,21 +295,21 @@ export default function UrlInput({ manualEntryEnabled = false }: UrlInputProps) 
 
       {/* Text paste mode */}
       {mode === "text" && !extracted && (
-        <form id="text-panel" role="tabpanel" aria-labelledby="text-tab" onSubmit={handleExtractText} className="space-y-2">
+        <form id="text-panel" role="tabpanel" aria-labelledby="text-tab" onSubmit={handleExtractText} className="form-stack">
           <label className="field-label" htmlFor="text-input">
             <span className="input-label">Job description</span>
-            <textarea id="text-input" value={text} onChange={(e) => setText(e.target.value)} placeholder="Paste the job description text here (copy from LinkedIn, Indeed, etc.)..." rows={4} className="field w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-blue-500 resize-none" disabled={loading} />
+            <textarea id="text-input" value={text} onChange={(e) => setText(e.target.value)} placeholder="Paste the job description text here (copy from LinkedIn, Indeed, etc.)..." rows={4} className="field" disabled={loading} />
           </label>
-          <div className="flex items-center gap-2">
+          <div className="url-form">
             <label className="inline-field-label" htmlFor="text-url-input">
               <span className="input-label">Job URL</span>
-              <input id="text-url-input" type="url" value={textUrl} onChange={(e) => setTextUrl(e.target.value)} placeholder="Job URL (required)" className="field w-full min-w-0 bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-blue-500" disabled={loading} />
+              <input id="text-url-input" type="url" value={textUrl} onChange={(e) => setTextUrl(e.target.value)} placeholder="Job URL (required)" className="field" disabled={loading} />
             </label>
             <button
               type="submit"
               disabled={writesStopped || loading || !text.trim()}
               title={stoppedTitle}
-              className="primary-button px-4 py-2 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="primary-button"
             >
               {loading ? "Extracting..." : "Extract"}
             </button>
@@ -331,10 +319,10 @@ export default function UrlInput({ manualEntryEnabled = false }: UrlInputProps) 
 
       {/* Manual mode */}
       {manualEntryEnabled && mode === "manual" && (
-        <form id="manual-panel" role="tabpanel" aria-labelledby="manual-tab" onSubmit={handleManualSave} className="space-y-2">
-          <div className="grid grid-cols-3 gap-2 manual-fields">
+        <form id="manual-panel" role="tabpanel" aria-labelledby="manual-tab" onSubmit={handleManualSave} className="form-stack">
+          <div className="manual-fields">
             <div>
-              <label htmlFor="manual-job-url" className="text-xs text-gray-500 block mb-1">
+              <label htmlFor="manual-job-url" className="input-label">
                 Job URL
               </label>
               <input
@@ -343,13 +331,13 @@ export default function UrlInput({ manualEntryEnabled = false }: UrlInputProps) 
                 value={manualUrl}
                 onChange={(e) => setManualUrl(e.target.value)}
                 placeholder="https://example.com/job"
-                className="field w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-blue-500"
+                className="field"
                 disabled={loading}
                 required
               />
             </div>
             <div>
-              <label htmlFor="manual-job-title" className="text-xs text-gray-500 block mb-1">
+              <label htmlFor="manual-job-title" className="input-label">
                 Job Title
               </label>
               <input
@@ -358,13 +346,13 @@ export default function UrlInput({ manualEntryEnabled = false }: UrlInputProps) 
                 onChange={(e) => setManualTitle(e.target.value)}
                 placeholder="Enter job title"
                 maxLength={256}
-                className="field w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-blue-500"
+                className="field"
                 disabled={loading}
                 required
               />
             </div>
             <div>
-              <label htmlFor="manual-company" className="text-xs text-gray-500 block mb-1">
+              <label htmlFor="manual-company" className="input-label">
                 Company
               </label>
               <input
@@ -373,7 +361,7 @@ export default function UrlInput({ manualEntryEnabled = false }: UrlInputProps) 
                 onChange={(e) => setManualCompany(e.target.value)}
                 placeholder="Enter company name"
                 maxLength={256}
-                className="field w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-blue-500"
+                className="field"
                 disabled={loading}
                 required
               />
@@ -383,7 +371,7 @@ export default function UrlInput({ manualEntryEnabled = false }: UrlInputProps) 
             type="submit"
             disabled={writesStopped || loading}
             title={stoppedTitle}
-            className="primary-button px-4 py-2 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="primary-button"
           >
             {loading ? "Saving..." : "Save Application"}
           </button>
@@ -392,15 +380,15 @@ export default function UrlInput({ manualEntryEnabled = false }: UrlInputProps) 
 
       {/* Confirmation form */}
       {extracted && (
-        <div id={`${mode}-panel`} role="tabpanel" aria-labelledby={`${mode}-tab`} className="confirmation-card mt-3 bg-gray-900 border border-gray-700 rounded-lg p-4">
+        <div id={`${mode}-panel`} role="tabpanel" aria-labelledby={`${mode}-tab`} className="confirmation-card">
           {extracted.warning && (
-            <div className="extracted-warning text-yellow-400 text-xs mb-3">
+            <div className="extracted-warning">
               {extracted.warning}
             </div>
           )}
-          <div className="grid grid-cols-2 gap-3 mb-3 confirmation-fields">
+          <div className="confirmation-fields">
             <div>
-              <label htmlFor="confirmation-title" className="text-xs text-gray-500 block mb-1">
+              <label htmlFor="confirmation-title" className="input-label">
                 Job Title
               </label>
               <input
@@ -408,11 +396,11 @@ export default function UrlInput({ manualEntryEnabled = false }: UrlInputProps) 
                 value={editTitle}
                 onChange={(e) => setEditTitle(e.target.value)}
                 placeholder="Enter job title"
-                className="field w-full bg-gray-800 border border-gray-700 rounded px-3 py-1.5 text-sm text-gray-100 focus:outline-none focus:border-blue-500"
+                className="field"
               />
             </div>
             <div>
-              <label htmlFor="confirmation-company" className="text-xs text-gray-500 block mb-1">
+              <label htmlFor="confirmation-company" className="input-label">
                 Company
               </label>
               <input
@@ -420,22 +408,22 @@ export default function UrlInput({ manualEntryEnabled = false }: UrlInputProps) 
                 value={editCompany}
                 onChange={(e) => setEditCompany(e.target.value)}
                 placeholder="Enter company name"
-                className="field w-full bg-gray-800 border border-gray-700 rounded px-3 py-1.5 text-sm text-gray-100 focus:outline-none focus:border-blue-500"
+                className="field"
               />
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="form-row">
             <button
               onClick={handleSave}
               disabled={writesStopped || loading}
               title={stoppedTitle}
-              className="primary-button px-3 py-1.5 bg-blue-600 text-white text-xs rounded hover:bg-blue-700 disabled:opacity-50"
+              className="primary-button"
             >
               {loading ? "Saving..." : "Save Application"}
             </button>
             <button
               onClick={handleCancel}
-              className="px-3 py-1.5 bg-gray-700 text-gray-300 text-xs rounded hover:bg-gray-600"
+              className="secondary-button"
             >
               Cancel
             </button>
@@ -449,10 +437,10 @@ export default function UrlInput({ manualEntryEnabled = false }: UrlInputProps) 
         </p>
       )}
       {error && (
-        <div role="alert" className="mt-2 text-red-400 text-xs">{error}</div>
+        <div role="alert" className="form-error">{error}</div>
       )}
       {notice && (
-        <div role="status" className="mt-2 text-green-400 text-xs">{notice}</div>
+        <div role="status" className="form-success">{notice}</div>
       )}
     </div>
   );
