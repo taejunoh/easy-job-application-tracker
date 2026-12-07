@@ -9,6 +9,8 @@
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
+    <!-- iOS ignores the manifest background_color, so paint the app background before the CSS bundle loads. -->
+    <style>html,body{background:#f6f7f9}</style>
   </head>
   <body>
     <div id="root"></div>
