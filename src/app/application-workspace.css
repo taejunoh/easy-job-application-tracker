@@ -6,22 +6,19 @@
 .workspace-records { container: records / inline-size; min-width: 0; }
 .workspace-header { min-width: 0; }
 .workspace-toolbar { align-items: center; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 12px; padding: 16px; }
-.applications-toolbar { align-items: center; display: flex; flex: 0 1 auto; flex-wrap: wrap; gap: 12px; min-width: 0; }
+.applications-toolbar { align-items: center; display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: 12px; min-width: 0; }
 .filter-field { display: block; min-width: 0; }
-.filter-search { flex: 1 1 260px; max-width: 360px; }
+.filter-search { flex: 1 1 200px; max-width: 360px; min-width: 0; }
+.filter-select { flex: 0 1 150px; min-width: 120px; }
 .search-control { display: block; position: relative; }
 .search-icon { color: var(--muted); left: 11px; pointer-events: none; position: absolute; top: 50%; transform: translateY(-50%); }
 .applications-toolbar .field { font-size: 14px; height: 36px; min-height: 36px; }
 .search-control .field { padding-left: 34px; }
 .filter-select-control { display: block; min-width: 0; position: relative; }
-.applications-toolbar .filter-select-control > select { appearance: none; -webkit-appearance: none; min-width: 140px; padding-inline-end: 2.25rem; width: auto; }
-.filter-select-control::after { border-bottom: 1.5px solid var(--muted); border-right: 1.5px solid var(--muted); content: ""; height: 0.42rem; pointer-events: none; position: absolute; right: 0.85rem; top: 50%; transform: translateY(-70%) rotate(45deg); width: 0.42rem; }
-@media (forced-colors: active) {
-  .filter-select-control::after { border-color: ButtonText; }
-}
+.applications-toolbar .filter-select-control > select { min-width: 0; width: 100%; }
 
 /* View switch */
-.workspace-tabs { background: var(--sunk); border-radius: 8px; display: inline-flex; gap: 2px; margin-left: auto; padding: 3px; }
+.workspace-tabs { flex: none; background: var(--sunk); border-radius: 8px; display: inline-flex; gap: 2px; margin-left: auto; padding: 3px; }
 .workspace-tabs button { background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm); color: var(--muted); cursor: pointer; font-size: 13px; font-weight: 600; height: 30px; padding: 0 12px; transition: background 120ms var(--ease), color 120ms var(--ease); }
 .workspace-tabs button:hover { color: var(--ink); }
 .workspace-tabs button[aria-selected="true"] { background: var(--surface); border-color: var(--line); box-shadow: 0 1px 2px rgb(19 26 42 / 8%); color: var(--ink); }
@@ -66,7 +63,7 @@
 .application-cell[data-empty="true"] { color: var(--muted); }
 .application-cell.has-next-step { color: var(--ink); }
 .application-status-cell { white-space: nowrap; }
-.application-status-cell select { background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); color: var(--ink); cursor: pointer; display: block; font-size: 14px; min-height: 36px; min-width: 0; padding: 0 0.3rem; width: 100%; }
+.application-status-cell select { background-color: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); color: var(--ink); cursor: pointer; display: block; font-size: 14px; min-height: 36px; min-width: 0; padding-left: 0.5rem; width: 100%; }
 .application-status-cell select:focus-visible { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: -2px; }
 .status-edit-button { align-items: center; background: transparent; border: 0; border-radius: 12px; cursor: pointer; display: inline-flex; gap: 4px; min-height: 32px; padding: 0; transition: box-shadow 120ms var(--ease); }
 .status-edit-button:hover { box-shadow: 0 0 0 3px var(--sunk); }
@@ -156,32 +153,35 @@
 @container records (max-width: 640px) {
   .workspace-lanes { grid-auto-columns: 82%; }
 
-  /* Card mode: the header row becomes a compact sort bar and each row a small grid. */
-  .applications-table, .applications-table tbody { display: block; }
-  .applications-table thead { display: block; }
-  .applications-table thead tr { background: var(--sunk); border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 16px; }
-  .applications-table thead th { background: transparent; padding: 0; }
+  /* Card mode: the header row becomes a compact sort bar and each row a small wrapped flex block. */
+  .applications-table, .applications-table tbody, .applications-table thead { display: block; }
+  .applications-table thead tr { background: var(--sunk); border-bottom: 1px solid var(--line); display: flex; flex-wrap: nowrap; gap: 4px; overflow-x: auto; padding: 6px 12px; }
+  .applications-table thead th { background: transparent; border: 0; flex: none; padding: 0; }
   .applications-table thead th:not(:has(.sort-button)) { display: none; }
-  .applications-table .sort-button { font-size: 13px; padding: 0 8px; }
-  .applications-table tbody .application-row { border-bottom: 1px solid var(--line); display: grid; gap: 4px 0; grid-template-columns: auto minmax(0, 1fr) auto; padding: 14px 16px; }
+  .applications-table .sort-button { font-size: 12px; min-height: 32px; padding: 0 8px; }
+  .applications-table tbody .application-row { align-items: center; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 2px 0; padding: 14px 16px; }
   .applications-table tbody .application-row:last-child { border-bottom: 0; }
-  .applications-table .application-cell { border: 0; display: block; padding: 0; }
-  .applications-table .application-company-cell { grid-column: 1 / 3; grid-row: 1; min-width: 0; }
-  .applications-table .application-status-cell { grid-column: 3; grid-row: 1; justify-self: end; padding-left: 12px; }
-  .applications-table .application-title-cell { grid-column: 1 / -1; grid-row: 2; }
-  .applications-table .application-date-cell { grid-column: 1; grid-row: 3; }
-  .applications-table .application-date-cell time { font-size: 13px; }
-  .applications-table .application-location-cell { color: var(--muted); font-size: 13px; grid-column: 2; grid-row: 3; }
-  .applications-table .application-location-cell::before { content: "· "; padding-left: 0.4em; }
-  .applications-table .application-next-step-cell { grid-column: 1 / -1; grid-row: 4; }
+  .applications-table .application-cell { border: 0; display: block; min-height: 0; padding: 0; }
+  .applications-table .application-company-cell { flex: 1 1 0; min-width: 0; order: 1; }
+  .applications-table .application-status-cell { flex: none; margin: -5px 0 -5px 12px; order: 2; }
+  .applications-table .application-title-cell { flex: 0 0 100%; order: 3; }
+  .applications-table .application-date-cell, .applications-table .application-location-cell, .applications-table .application-type-cell { color: var(--muted); display: inline; flex: none; font-size: 13px; max-width: 100%; white-space: normal; }
+  .applications-table .application-date-cell { order: 4; }
+  .applications-table .application-location-cell { order: 5; }
+  .applications-table .application-type-cell { order: 6; }
+  .applications-table .application-location-cell::before, .applications-table .application-type-cell::before { content: " \00b7 "; white-space: pre; }
+  .applications-table .application-next-step-cell { flex: 0 0 100%; margin-top: 2px; order: 7; }
   .applications-table .application-next-step-cell::before { color: var(--muted); content: attr(data-label) " "; font-size: 12px; font-weight: 600; }
-  .applications-table .application-cell[data-empty="true"], .applications-table .application-arrow-cell { display: none; }
+  .applications-table .application-updated-cell, .applications-table .application-arrow-cell, .applications-table .application-cell[data-empty="true"] { display: none; }
+  @media (pointer: coarse) {
+    .applications-table .sort-button { min-height: 40px; }
+    .applications-table .application-status-cell { margin-block: -8px; }
+  }
 }
 @container records (max-width: 560px) {
   .filter-search { flex: 1 1 100%; max-width: none; }
   .applications-toolbar { flex: 1 1 100%; }
   .filter-select { flex: 1 1 0; }
-  .applications-toolbar .filter-select-control > select { min-width: 0; width: 100%; }
   .workspace-tabs { margin-left: 0; }
 }
 @media (max-width: 768px) {

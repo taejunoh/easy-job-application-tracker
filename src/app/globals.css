@@ -133,7 +133,8 @@
   width: 100%;
 }
 textarea.field { display: block; line-height: 1.5; min-height: 0; padding: 10px 12px; resize: vertical; }
-select.field { padding-right: 8px; }
+/* One chevron for every select; --muted (#5a6477) is baked into the data URI. */
+select.field, .application-status-cell select { -webkit-appearance: none; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%235a6477' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6.5l4 4 4-4'/%3E%3C/svg%3E"); background-position: right 12px center; background-repeat: no-repeat; background-size: 16px 16px; padding-right: 36px; }
 .field:focus { border-color: var(--accent); }
 .field::placeholder { color: #7b8497; opacity: 1; }
 .field:disabled { cursor: not-allowed; opacity: 0.55; }
@@ -257,4 +258,5 @@ input[type="file"]:disabled::file-selector-button { cursor: not-allowed; }
   .workspace-tabs [aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
   .workspace-day:has(> [aria-current="date"]) { border: 2px solid Highlight; }
   .status-chip::before { background: CanvasText; }
+  select.field, .application-status-cell select { -webkit-appearance: auto; appearance: auto; background-image: none; }
 }
