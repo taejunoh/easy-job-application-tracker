@@ -3,6 +3,7 @@ import { localCivilDate } from "../../lib/application-calendar";
 import { analyzeKeywordMatch } from "../../lib/keyword-matcher";
 import { DuplicateJobUrlError, LocalBackupCapacityError, LocalDataChangedError, LOCAL_JOB_TYPES, LOCAL_STATUSES, type LocalApplication, type LocalApplicationInput } from "../storage";
 import GeminiExtract from "./GeminiExtract";
+import { Icon } from "./icons";
 
 export default function ApplicationEditor({ application, resumeText, onSave, onDelete, onClose }: {
   application: LocalApplication | null;
@@ -21,15 +22,27 @@ export default function ApplicationEditor({ application, resumeText, onSave, onD
   const [description, setDescription] = useState(application?.description ?? "");
   const [status, setStatus] = useState(application?.status ?? "Saved");
   const [match, setMatch] = useState<ReturnType<typeof analyzeKeywordMatch> | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const keepEditing = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
 
+  useEffect(() => {
+    if (confirmDiscard) keepEditing.current?.focus();
+  }, [confirmDiscard]);
+
   function close() {
     setClosing(true);
     dialog.current?.close();
     onClose();
+  }
+
+  function requestClose() {
+    if (dirty && !busy) setConfirmDiscard(true);
+    else close();
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -117,87 +130,132 @@ export default function ApplicationEditor({ application, resumeText, onSave, onD
     }
   }
 
+  const keywords = (list: { keyword: string }[]) => {
+    const names = list.map(({ keyword }) => keyword);
+    if (!names.length) return "None";
+    return names.length > 12 ? `${names.slice(0, 12).join(", ")} +${names.length - 12} more` : names.join(", ");
+  };
+  const percent = match?.matchPercentage ?? 0;
+  const level = percent >= 70 ? "high" : percent >= 40 ? "mid" : "low";
+  const submitLabel = busy ? "Saving…" : application ? "Save changes" : status === "Saved" ? "Save for later" : "Save application";
+
   return (
-    <dialog ref={dialog} className="bl-dialog" aria-labelledby="bl-editor-title" onCancel={(event) => {
+    <dialog ref={dialog} className="bl-sheet" aria-labelledby="bl-editor-title" onCancel={(event) => {
       event.preventDefault();
-      if (!busy) close();
+      if (!busy) requestClose();
     }}>
-      <div className="bl-dialog-inner">
-        <header className="bl-section-head">
+      <header className="bl-sheet-head">
+        <div>
           <h2 id="bl-editor-title">{application ? "Edit application" : "Add application"}</h2>
-          <button className="bl-button" type="button" onClick={close} disabled={busy}>Close</button>
-        </header>
-        {!closing && !busy && !deleting && <GeminiExtract onApply={(fields) => {
+          {application && <p className="bl-sheet-sub">{application.company} · {application.jobTitle}</p>}
+        </div>
+        <button className="bl-icon-button" type="button" aria-label="Close" onClick={requestClose} disabled={busy}><Icon name="x" /></button>
+      </header>
+      <div className="bl-sheet-body">
+        {!closing && !busy && !deleting && <GeminiExtract compact={application !== null} onApply={(fields) => {
           if (company.current && fields.company) company.current.value = fields.company;
           if (jobTitle.current && fields.jobTitle) jobTitle.current.value = fields.jobTitle;
           (fields.company ? company.current : jobTitle.current)?.focus();
+          setDirty(true);
         }} />}
-        <form onSubmit={submit}>
-          <fieldset disabled={busy || deleting} className="bl-form-grid">
-            <label>Company<input ref={company} name="company" required maxLength={256} defaultValue={application?.company} /></label>
-            <label>Job title<input ref={jobTitle} name="jobTitle" required maxLength={256} defaultValue={application?.jobTitle} /></label>
-            <label className="bl-wide">Posting URL <span className="bl-muted">(optional)</span><input name="url" type="url" maxLength={2048} defaultValue={application?.url} /></label>
-            <label>Status
-              <select name="status" value={status} onChange={(event) => setStatus(event.target.value)}>
-                {application && !LOCAL_STATUSES.some((status) => status === application.status) &&
-                  <option>{application.status}</option>}
-                {LOCAL_STATUSES.map((status) => <option key={status}>{status}</option>)}
-              </select>
-            </label>
-            {status !== "Saved" && <label>Date applied<input name="appliedDate" required type="date" defaultValue={application?.appliedDate?.slice(0, 10) ?? localCivilDate(new Date())} /></label>}
-            <label>Location<input name="location" maxLength={512} defaultValue={application?.location ?? ""} /></label>
-            <label>Job type
-              <select name="jobType" defaultValue={application?.jobType ?? ""}>
-                <option value="">Unspecified</option>
-                {application?.jobType && !LOCAL_JOB_TYPES.some((jobType) => jobType === application.jobType) &&
-                  <option>{application.jobType}</option>}
-                {LOCAL_JOB_TYPES.map((jobType) => <option key={jobType}>{jobType}</option>)}
-              </select>
-            </label>
-            <label className="bl-wide">Salary<input name="salary" maxLength={512} defaultValue={application?.salary ?? ""} placeholder="e.g. $90,000–$110,000" /></label>
-            <label>Next step<input name="nextStep" maxLength={120} defaultValue={application?.nextStep ?? ""} /></label>
-            <label>Next step date<input name="nextStepDate" type="date" defaultValue={application?.nextStepDate ?? ""} /></label>
-            <label className="bl-wide">Job description
-              <textarea name="description" rows={4} maxLength={100_000} value={description} onChange={(event) => {
-                setDescription(event.target.value);
-                setMatch(null);
-              }} />
-            </label>
-            <div className="bl-wide">
-              <button className="bl-button" type="button" disabled={!description.trim() || !resumeText.trim()}
-                onClick={() => setMatch(analyzeKeywordMatch(description, resumeText))}>Check résumé keywords</button>
-              {!resumeText.trim() && <p className="bl-muted">Save your résumé text in the Résumé tab to check keywords.</p>}
-              {match && (
-                <div className="bl-match" role="status">
-                  {match.totalJobKeywords ? <>
-                    <strong>{match.matchPercentage}% keyword match</strong>
-                    <p>Matched: {match.matchedKeywords.map(({ keyword }) => keyword).join(", ") || "None"}</p>
-                    <p>Missing: {match.missingKeywords.map(({ keyword }) => keyword).join(", ") || "None"}</p>
-                  </> : <p>No known skill keywords found in this job description.</p>}
+        <form className="bl-sheet-form" onSubmit={submit} onInput={() => setDirty(true)} onChange={() => setDirty(true)}>
+          <fieldset className="bl-fields" disabled={busy || deleting}>
+            <fieldset className="bl-group">
+              <legend>Role</legend>
+              <div className="bl-grid">
+                <label className="bl-field"><span className="bl-label-text">Company</span><input ref={company} name="company" required maxLength={256} defaultValue={application?.company} /></label>
+                <label className="bl-field"><span className="bl-label-text">Job title</span><input ref={jobTitle} name="jobTitle" required maxLength={256} defaultValue={application?.jobTitle} /></label>
+                <label className="bl-field bl-wide"><span className="bl-label-text">Posting URL <span className="bl-optional">optional</span></span><input name="url" type="url" maxLength={2048} defaultValue={application?.url} /></label>
+              </div>
+            </fieldset>
+            <fieldset className="bl-group">
+              <legend>Progress</legend>
+              <div className="bl-grid">
+                <label className="bl-field"><span className="bl-label-text">Status</span>
+                  <select name="status" value={status} onChange={(event) => setStatus(event.target.value)}>
+                    {application && !LOCAL_STATUSES.some((status) => status === application.status) &&
+                      <option>{application.status}</option>}
+                    {LOCAL_STATUSES.map((status) => <option key={status}>{status}</option>)}
+                  </select>
+                </label>
+                {status !== "Saved" && <label className="bl-field"><span className="bl-label-text">Date applied</span><input name="appliedDate" required type="date" defaultValue={application?.appliedDate?.slice(0, 10) ?? localCivilDate(new Date())} /></label>}
+                <label className="bl-field"><span className="bl-label-text">Next step</span><input name="nextStep" maxLength={120} defaultValue={application?.nextStep ?? ""} /></label>
+                <label className="bl-field"><span className="bl-label-text">Next step date</span><input name="nextStepDate" type="date" defaultValue={application?.nextStepDate ?? ""} /></label>
+              </div>
+            </fieldset>
+            <fieldset className="bl-group">
+              <legend>Details</legend>
+              <div className="bl-grid">
+                <label className="bl-field"><span className="bl-label-text">Location</span><input name="location" maxLength={512} defaultValue={application?.location ?? ""} /></label>
+                <label className="bl-field"><span className="bl-label-text">Job type</span>
+                  <select name="jobType" defaultValue={application?.jobType ?? ""}>
+                    <option value="">Unspecified</option>
+                    {application?.jobType && !LOCAL_JOB_TYPES.some((jobType) => jobType === application.jobType) &&
+                      <option>{application.jobType}</option>}
+                    {LOCAL_JOB_TYPES.map((jobType) => <option key={jobType}>{jobType}</option>)}
+                  </select>
+                </label>
+                <label className="bl-field bl-wide"><span className="bl-label-text">Salary</span><input name="salary" maxLength={512} defaultValue={application?.salary ?? ""} placeholder="e.g. $90,000–$110,000" /></label>
+              </div>
+            </fieldset>
+            <div className="bl-group bl-text-group">
+              <label className="bl-field"><span className="bl-label-text">Job description</span>
+                <textarea name="description" rows={6} maxLength={100_000} value={description} onChange={(event) => {
+                  setDescription(event.target.value);
+                  setMatch(null);
+                }} />
+              </label>
+              <div className="bl-keyword-check">
+                <button className="bl-button bl-small" type="button" disabled={!description.trim() || !resumeText.trim()}
+                  onClick={() => setMatch(analyzeKeywordMatch(description, resumeText))}>Check résumé keywords</button>
+                {!resumeText.trim() && <p className="bl-muted">Save your résumé text in the Résumé tab to check keywords.</p>}
+                {match && (
+                  <div className="bl-match" role="status">
+                    {match.totalJobKeywords ? <>
+                      <div className="bl-meter-row">
+                        <strong>{percent}% keyword match</strong>
+                        <div className="bl-meter" role="img" aria-label={`${percent}% match`}><span data-level={level} style={{ width: `${percent}%` }} /></div>
+                      </div>
+                      <p><span className="bl-keyword-label">Missing:</span> {keywords(match.missingKeywords)}</p>
+                      <p><span className="bl-keyword-label">Matched:</span> {keywords(match.matchedKeywords)}</p>
+                    </> : <p>No known skill keywords found in this job description.</p>}
+                  </div>
+                )}
+              </div>
+              <label className="bl-field"><span className="bl-label-text">Notes</span><textarea name="notes" rows={4} maxLength={20_000} defaultValue={application?.notes ?? ""} /></label>
+            </div>
+          </fieldset>
+          {application && (
+            <div className="bl-danger-zone">
+              {deleting ? (
+                <div className="bl-confirm">
+                  <p>Delete this application and its notes?</p>
+                  <div className="bl-actions">
+                    <button type="button" className="bl-button" disabled={busy} onClick={() => setDeleting(false)}>Keep application</button>
+                    <button type="button" className="bl-button bl-danger" disabled={busy} onClick={remove}>Delete application</button>
+                  </div>
                 </div>
+              ) : (
+                <button type="button" className="bl-button bl-danger" disabled={busy} onClick={() => setDeleting(true)}>Delete…</button>
               )}
             </div>
-            <label className="bl-wide">Notes<textarea name="notes" rows={4} maxLength={20_000} defaultValue={application?.notes ?? ""} /></label>
-          </fieldset>
-          {error && <p className="bl-error" role="alert">{error}</p>}
-          {deleting ? (
-            <div className="bl-confirm">
-              <p>Delete this application and its notes?</p>
-              <div className="bl-actions">
-                <button type="button" className="bl-button" disabled={busy} onClick={() => setDeleting(false)}>Keep application</button>
-                <button type="button" className="bl-button bl-danger" disabled={busy} onClick={remove}>Delete application</button>
-              </div>
-            </div>
-          ) : (
-            <footer className="bl-actions bl-dialog-actions">
-              {application && <button type="button" className="bl-button bl-danger" disabled={busy} onClick={() => setDeleting(true)}>Delete…</button>}
-              <button className="bl-button bl-primary" disabled={busy} type="submit">
-                {busy ? "Saving…" : application ? "Save changes" : status === "Saved" ? "Save for later" : "Save application"}
-              </button>
-              {(!application || application.status === "Saved") &&
-                <button className="bl-button" disabled={busy} type="submit" value="applied">{busy ? "Saving…" : "Mark as applied"}</button>}
-            </footer>
           )}
+          <div className="bl-sheet-foot">
+            {error && <p className="bl-error" role="alert">{error}</p>}
+            {confirmDiscard ? (
+              <div role="group" aria-label="Unsaved changes" className="bl-discard">
+                <span>Discard unsaved changes?</span>
+                <button ref={keepEditing} type="button" className="bl-button" onClick={() => { setConfirmDiscard(false); company.current?.focus(); }}>Keep editing</button>
+                <button type="button" className="bl-button bl-danger" onClick={close}>Discard</button>
+              </div>
+            ) : (
+              <div className="bl-foot-actions">
+                <button className="bl-button bl-primary" disabled={busy || deleting} type="submit">{submitLabel}</button>
+                {(!application || application.status === "Saved") &&
+                  <button className="bl-button" disabled={busy || deleting} type="submit" value="applied">{busy ? "Saving…" : "Mark as applied"}</button>}
+              </div>
+            )}
+          </div>
         </form>
       </div>
     </dialog>

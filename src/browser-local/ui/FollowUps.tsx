@@ -7,20 +7,21 @@ type FollowUpsProps = {
   today?: Date;
 };
 
-type FollowUpGroup = {
+export type FollowUpGroup = {
+  key: "overdue" | "today" | "later";
   label: string;
   applications: LocalApplication[];
 };
 
 const dateLabel = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
-export default function FollowUps({ applications, onEdit, today = new Date() }: FollowUpsProps) {
+export function groupFollowUps(applications: readonly LocalApplication[], today = new Date()): FollowUpGroup[] {
   const todayKey = localCivilDate(today);
   const weekEnd = calendarWeek(todayKey)[6];
   const groups: FollowUpGroup[] = [
-    { label: "Overdue", applications: [] },
-    { label: "Today", applications: [] },
-    { label: "Later this week", applications: [] },
+    { key: "overdue", label: "Overdue", applications: [] },
+    { key: "today", label: "Today", applications: [] },
+    { key: "later", label: "Later this week", applications: [] },
   ];
 
   for (const application of applications) {
@@ -37,15 +38,23 @@ export default function FollowUps({ applications, onEdit, today = new Date() }: 
       || left.company.localeCompare(right.company)
       || left.id.localeCompare(right.id));
   }
+  return groups;
+}
+
+export default function FollowUps({ applications, onEdit, today = new Date() }: FollowUpsProps) {
+  const groups = groupFollowUps(applications, today).filter((group) => group.applications.length > 0);
+  if (!groups.length) return null;
 
   return (
-    <section className="bl-followups" aria-label="Follow-ups">
-      <div className="bl-followup-grid">
-        {groups.map(({ label, applications: items }) => (
-          <section className="bl-followup-group" aria-label={label} key={label}>
-            <h3>{label}</h3>
-            {items.length ? items.map((application) => (
-              <button className="bl-followup-item" key={application.id} type="button" onClick={() => onEdit(application)}>
+    <section className="bl-agenda" aria-labelledby="bl-agenda-title">
+      <h2 id="bl-agenda-title" tabIndex={-1}>Up next</h2>
+      <div className="bl-agenda-body">
+        {groups.map(({ key, label, applications: items }) => (
+          <section className="bl-agenda-group" data-group={key} aria-label={label} key={key}>
+            <h3>{label} <span className="bl-count">{items.length}</span></h3>
+            <div className="bl-agenda-items">
+            {items.map((application) => (
+              <button className="bl-agenda-item" key={application.id} type="button" onClick={() => onEdit(application)}>
                 <strong>{application.company}</strong>
                 <span>{application.jobTitle}</span>
                 {application.nextStep && <small>{application.nextStep}</small>}
@@ -53,7 +62,8 @@ export default function FollowUps({ applications, onEdit, today = new Date() }: 
                   {application.nextStepDate && dateLabel.format(utcDate(application.nextStepDate))}
                 </time>
               </button>
-            )) : <p className="bl-muted">No follow-ups</p>}
+            ))}
+            </div>
           </section>
         ))}
       </div>

@@ -56,7 +56,7 @@ export default function CsvPanel({ storage, onImported }: {
       <h2 id="bl-csv">Spreadsheet import and export</h2>
       <p>Use a CSV with a header row to add applications to this browser. Use the JSON backup above for a full backup, including résumé text.</p>
       <button type="button" className="bl-button" disabled={busy} onClick={() => void run(download)}>Download applications CSV</button>
-      <label>CSV file <input type="file" accept=".csv,text/csv" disabled={busy} onChange={(event) => {
+      <label className="bl-file"><span className="bl-label-text">CSV file</span> <input type="file" accept=".csv,text/csv" disabled={busy} onChange={(event) => {
         const file = event.currentTarget.files?.[0];
         event.currentTarget.value = "";
         void run(() => selectFile(file));
@@ -65,9 +65,9 @@ export default function CsvPanel({ storage, onImported }: {
         <>
           <h3>Match your columns</h3>
           <p>Company and job title are required. Use YYYY-MM-DD for dates.</p>
-          <div className="bl-form-grid">
+          <div className="bl-map-grid">
             {CSV_FIELDS.map(([field, label]) => (
-              <label key={field}>{label}
+              <label key={field} className="bl-field"><span className="bl-label-text">{label}</span>
                 <select disabled={busy} value={mapping[field] ?? ""} onChange={(event) => {
                   const value = event.currentTarget.value;
                   setMapping({ ...mapping, [field]: value === "" ? undefined : Number(value) });
@@ -86,7 +86,7 @@ export default function CsvPanel({ storage, onImported }: {
         </>
       )}
       {preview && (
-        <div className="bl-confirm">
+        <div className="bl-confirm bl-confirm-neutral">
           <h3>Import preview</h3>
           <p>{preview.entries.length} ready to add · {preview.rejected.length} skipped</p>
           {preview.entries.length > 0 && <ul>{preview.entries.slice(0, 5).map((entry, index) =>
