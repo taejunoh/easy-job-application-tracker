@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CSV_FIELDS, MAX_CSV_BYTES, exportCsv, parseCsv, previewCsv, suggestMapping, type CsvMapping, type CsvPreview } from "../csv";
+import { CSV_FIELDS, MAX_CSV_BYTES, exportCsv, parseCsv, previewCsv, suggestMapping, type CsvDateOrder, type CsvMapping, type CsvPreview } from "../csv";
 import type { TrackerStorage } from "./BrowserLocalApp";
 
 export default function CsvPanel({ storage, onImported }: {
@@ -8,6 +8,7 @@ export default function CsvPanel({ storage, onImported }: {
 }) {
   const [rows, setRows] = useState<string[][]>([]);
   const [mapping, setMapping] = useState<CsvMapping>({});
+  const [dateOrder, setDateOrder] = useState<CsvDateOrder>("mdy");
   const [preview, setPreview] = useState<CsvPreview | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -71,7 +72,18 @@ export default function CsvPanel({ storage, onImported }: {
       {rows.length > 0 && (
         <>
           <h3>Match your columns</h3>
-          <p>Company and job title are required. Use YYYY-MM-DD for dates.</p>
+          <p>Company and job title are required. Dates like 2026-11-28, 11/28/2026, or Nov 28, 2026 are recognized.</p>
+          <div className="bl-map-grid">
+            <label className="bl-field"><span className="bl-label-text">Date order</span>
+              <select disabled={busy} value={dateOrder} onChange={(event) => {
+                setDateOrder(event.currentTarget.value === "dmy" ? "dmy" : "mdy");
+                setPreview(null);
+              }}>
+                <option value="mdy">Month/Day/Year (11/28/2026)</option>
+                <option value="dmy">Day/Month/Year (28/11/2026)</option>
+              </select>
+            </label>
+          </div>
           <div className="bl-map-grid">
             {CSV_FIELDS.map(([field, label]) => (
               <label key={field} className="bl-field"><span className="bl-label-text">{label}</span>
@@ -87,7 +99,7 @@ export default function CsvPanel({ storage, onImported }: {
             ))}
           </div>
           <button type="button" className="bl-button" disabled={busy || mapping.company === undefined || mapping.jobTitle === undefined}
-            onClick={() => void run(async () => setPreview(previewCsv(rows, mapping, await storage.listApplications())))}>
+            onClick={() => void run(async () => setPreview(previewCsv(rows, mapping, await storage.listApplications(), { dateOrder })))}>
             Preview CSV
           </button>
         </>
@@ -96,6 +108,7 @@ export default function CsvPanel({ storage, onImported }: {
         <div className="bl-confirm bl-confirm-neutral">
           <h3>Import preview</h3>
           <p>{preview.entries.length} ready to add · {preview.rejected.length} skipped</p>
+          {preview.filledAppliedDates > 0 && <p className="bl-muted">{preview.filledAppliedDates} {preview.filledAppliedDates === 1 ? "row had" : "rows had"} no applied date; today&apos;s date will be used. You can change {preview.filledAppliedDates === 1 ? "it" : "them"} after importing.</p>}
           {preview.entries.length > 0 && <ul>{preview.entries.slice(0, 5).map((entry, index) =>
             <li key={index}>{entry.company} — {entry.jobTitle}</li>)}</ul>}
           {preview.rejected.length > 0 && <details><summary>Why rows were skipped</summary><ul>
