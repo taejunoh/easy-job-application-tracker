@@ -26,9 +26,10 @@ npm run dev
 Then run `npm run screenshots`. The capture origin must still be an HTTP
 localhost or 127.0.0.1 origin; remote and production hosts are rejected.
 
-The script writes all eight files here:
+The script writes all nine files here:
 
 - `01-dashboard.png` — dashboard with six fixture applications
+- `02-applications-workspace.png` — Applications list with the Up next follow-ups
 - `02-settings-resume.png` — Settings Resume section
 - `03-extension-popup.png` — Chrome extension popup on a job posting
 - `04-keyword-analysis.png` — Chrome extension popup with keyword match results
@@ -39,8 +40,10 @@ The script writes all eight files here:
 
 No real database data is used — every app API request is intercepted by
 Playwright and served from `scripts/screenshot-fixtures.mjs`. The only allowed
-app reads are dashboard stats, settings (including synthetic resume text), and
-an empty extension-installation list. Unknown API paths, query strings, or
+app reads are dashboard stats, the fixture application list (all records and
+the Applied filter), settings (including synthetic resume text), and an empty
+extension-installation list. The dashboard and Applications captures freeze the
+page clock at 2026-12-08 so follow-up groupings do not drift over time. Unknown API paths, query strings, or
 methods are blocked and fail generation with a sanitized diagnostic.
 
 The full run authenticates its local browser session before app captures. It
@@ -69,3 +72,10 @@ Only when the UI visibly changes. These PNGs are deterministic (modulo font anti
 - `playwright` devDependency (already in `package.json`)
 - Chromium browser binary (one-time: `npx playwright install chromium`)
 - Managed local server running at the origin stored in `.jobtracker/local.env`, or a manually started local development server (not required for `screenshots:setup`)
+
+## Browser edition
+
+`browser-edition-applications.png`, used by the
+[browser edition guide](../../browser-local/README.md), is captured separately
+from the browser edition's Vite dev server with fictional records and the page
+clock fixed at 2026-12-08. It contains no personal data.
