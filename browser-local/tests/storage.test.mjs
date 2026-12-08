@@ -144,3 +144,213 @@ test("rolls back a settings write that would make existing data exceed the backu
   assert.deepEqual(await storage.getSettings(), maximum);
   assert.equal((await storage.previewBackup(largest)).applicationCount, 55);
 });
+
+async function exportedApplications(storage) {
+  return JSON.parse(await storage.exportBackup()).applications;
+}
+
+/** Replace the stored records with `records`, built from an existing record so they stay valid. */
+async function seedRecords(storage, records) {
+  const backup = JSON.parse(await storage.exportBackup());
+  backup.applications = records;
+  await storage.restoreBackup(await storage.previewBackup(JSON.stringify(backup)));
+}
+
+test("undoing a delete restores the identical record", async () => {
+  const storage = createLocalTrackerStorage();
+  const created = await storage.createApplication(job);
+  const updated = await storage.updateApplication(created.id, { notes: "Follow up", status: "Interview" }, created.updatedAt);
+  const listed = await storage.listApplications();
+  const exported = await exportedApplications(storage);
+
+  const deleted = await storage.deleteApplication(updated.id, updated.updatedAt);
+  assert.ok(deleted);
+  assert.deepEqual(await storage.listApplications(), []);
+
+  const restored = await storage.restoreApplication(deleted);
+  assert.deepEqual(restored, updated);
+  assert.deepEqual(await storage.listApplications(), listed);
+  assert.deepEqual(await exportedApplications(storage), exported);
+});
+
+test("an undo handle works once, and deleting a missing record gives no handle", async () => {
+  const storage = createLocalTrackerStorage();
+  const created = await storage.createApplication(job);
+  const deleted = await storage.deleteApplication(created.id, created.updatedAt);
+  await storage.restoreApplication(deleted);
+  const afterRestore = await storage.listApplications();
+
+  await assert.rejects(storage.restoreApplication(deleted), /Nothing to restore/);
+  assert.deepEqual(await storage.listApplications(), afterRestore);
+  await assert.rejects(storage.restoreApplication({ id: created.id }), /Nothing to restore/);
+
+  await storage.deleteApplication(created.id, created.updatedAt);
+  assert.equal(await storage.deleteApplication(created.id), null);
+  await assert.rejects(storage.deleteApplication(created.id, created.updatedAt), LocalDataChangedError);
+});
+
+test("undo works for legacy records that share a posting URL", async () => {
+  const storage = createLocalTrackerStorage();
+  const original = await storage.createApplication(job);
+  const twins = [{ ...original, id: "a" }, { ...original, id: "b" }];
+  await seedRecords(storage, twins);
+
+  const deleted = await storage.deleteApplication("b", original.updatedAt);
+  await storage.restoreApplication(deleted);
+  assert.deepEqual(await storage.listApplications(), twins);
+});
+
+test("undo refuses a URL that another tab took, and works again once it is free", async () => {
+  const first = createLocalTrackerStorage();
+  const second = createLocalTrackerStorage();
+  const original = await first.createApplication(job);
+  const deleted = await first.deleteApplication(original.id, original.updatedAt);
+
+  const variant = await second.createApplication({ ...job, url: job.url + "?utm_source=example" });
+  await assert.rejects(first.restoreApplication(deleted), DuplicateJobUrlError);
+  assert.deepEqual(await first.listApplications(), [variant]);
+
+  await second.deleteApplication(variant.id, variant.updatedAt);
+  assert.deepEqual(await first.restoreApplication(deleted), original);
+  assert.deepEqual(await first.listApplications(), [original]);
+});
+
+test("undo still works after another tab adds an unrelated record", async () => {
+  const first = createLocalTrackerStorage();
+  const second = createLocalTrackerStorage();
+  const original = await first.createApplication(job);
+  const deleted = await first.deleteApplication(original.id, original.updatedAt);
+
+  const other = await second.createApplication({ ...job, url: job.url + "/other" });
+  assert.deepEqual(await first.restoreApplication(deleted), original);
+  assert.deepEqual((await first.listApplications()).map(({ id }) => id).sort(), [original.id, other.id].sort());
+});
+
+test("undo refuses when the record ID came back through a backup restore", async () => {
+  const first = createLocalTrackerStorage();
+  const second = createLocalTrackerStorage();
+  const original = await first.createApplication(job);
+  const backup = await first.exportBackup();
+  const deleted = await first.deleteApplication(original.id, original.updatedAt);
+
+  await second.restoreBackup(await second.previewBackup(backup));
+  await assert.rejects(first.restoreApplication(deleted), LocalDataChangedError);
+  assert.deepEqual(await first.listApplications(), [original]);
+});
+
+test("undo refuses when the freed space was used, and works again after space is freed", async () => {
+  const first = createLocalTrackerStorage();
+  const second = createLocalTrackerStorage();
+  const original = await first.createApplication(job);
+  const description = "\0".repeat(100_000);
+  const records = Array.from({ length: 55 }, (_, index) => ({
+    ...original, id: String(index).padStart(2, "0"), url: job.url + "/" + index, description,
+  }));
+  await seedRecords(first, records);
+
+  const deleted = await first.deleteApplication("00", original.updatedAt);
+  const free = MAX_BACKUP_BYTES - new Blob([await first.exportBackup()]).size;
+  assert.ok(free > 100_000);
+  // The résumé is capped at 1,000,000 characters; whatever is left over is smaller than one record.
+  const grown = { ...settings, resumeText: "a".repeat(Math.min(free - 10, 1_000_000)) };
+  assert.ok(free - grown.resumeText.length < new Blob([JSON.stringify(records[0])]).size);
+  await second.saveSettings(grown);
+
+  await assert.rejects(first.restoreApplication(deleted), LocalBackupCapacityError);
+  assert.equal((await first.listApplications()).length, 54);
+  assert.deepEqual(await first.getSettings(), grown);
+
+  await second.saveSettings(settings);
+  assert.deepEqual(await first.restoreApplication(deleted), records[0]);
+  assert.equal((await first.listApplications()).length, 55);
+});
+
+test("deleting an application leaves records that point at it alone, and undo reconnects them", async () => {
+  const storage = createLocalTrackerStorage();
+  const original = await storage.createApplication(job);
+  const records = [
+    { ...original, id: "a", url: job.url + "/a" },
+    { ...original, id: "b", url: job.url + "/b", duplicateOfId: "a", identityState: "duplicate" },
+  ];
+  await seedRecords(storage, records);
+
+  const deleted = await storage.deleteApplication("a", original.updatedAt);
+  assert.deepEqual(await storage.listApplications(), [records[1]]);
+  await storage.restoreApplication(deleted);
+  assert.deepEqual(await storage.listApplications(), records);
+});
+
+function rawApplications(mode, operation) {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open("job-application-tracker-local", 1);
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const database = open.result;
+      const transaction = database.transaction("applications", mode);
+      const request = operation(transaction.objectStore("applications"));
+      transaction.oncomplete = () => { database.close(); resolve(request.result); };
+      transaction.onerror = () => { database.close(); reject(transaction.error); };
+    };
+  });
+}
+
+test("two undos of one handle in flight restore exactly one record", async () => {
+  const storage = createLocalTrackerStorage();
+  const created = await storage.createApplication(job);
+  const deleted = await storage.deleteApplication(created.id, created.updatedAt);
+
+  const results = await Promise.allSettled([storage.restoreApplication(deleted), storage.restoreApplication(deleted)]);
+  assert.equal(results.filter(({ status }) => status === "fulfilled").length, 1);
+  assert.ok(results.find(({ status }) => status === "rejected").reason instanceof LocalDataChangedError);
+  assert.deepEqual(await storage.listApplications(), [created]);
+});
+
+test("a refused undo leaves the revision alone, and a successful one invalidates earlier backup previews", async () => {
+  const first = createLocalTrackerStorage();
+  const second = createLocalTrackerStorage();
+  const original = await first.createApplication(job);
+  const backup = await first.exportBackup();
+  const deleted = await first.deleteApplication(original.id, original.updatedAt);
+  await second.createApplication({ ...job, url: job.url + "?utm_source=example" });
+
+  await assert.rejects(first.restoreApplication(deleted), DuplicateJobUrlError);
+  const afterRefusal = await first.previewBackup(backup);
+  await first.restoreBackup(afterRefusal);
+  assert.deepEqual(await first.listApplications(), [original]);
+
+  const third = createLocalTrackerStorage();
+  const toRestore = await third.createApplication({ ...job, url: job.url + "/third" });
+  const removed = await third.deleteApplication(toRestore.id, toRestore.updatedAt);
+  const stale = await third.previewBackup(backup);
+  await third.restoreApplication(removed);
+  await assert.rejects(third.restoreBackup(stale), LocalDataChangedError);
+});
+
+test("undo writes the stored bytes back, not a re-normalized copy", async () => {
+  const storage = createLocalTrackerStorage();
+  await storage.listApplications();
+  const original = await storage.createApplication(job);
+  const raw = { ...original, id: "raw-record", url: job.url + "/raw", appliedDate: "2026-11-13" };
+  await rawApplications("readwrite", (store) => store.put(raw));
+  assert.equal((await storage.listApplications()).find(({ id }) => id === raw.id).appliedDate, "2026-11-13T00:00:00.000Z");
+
+  const deleted = await storage.deleteApplication(raw.id);
+  assert.equal(await rawApplications("readonly", (store) => store.get(raw.id)), undefined);
+  const restored = await storage.restoreApplication(deleted);
+  assert.equal(restored.appliedDate, "2026-11-13T00:00:00.000Z");
+  assert.deepEqual(await rawApplications("readonly", (store) => store.get(raw.id)), raw);
+});
+
+test("deleting again after an undo needs the new handle", async () => {
+  const storage = createLocalTrackerStorage();
+  const created = await storage.createApplication(job);
+  const first = await storage.deleteApplication(created.id);
+  await storage.restoreApplication(first);
+  const second = await storage.deleteApplication(created.id);
+  assert.deepEqual(await storage.listApplications(), []);
+
+  await assert.rejects(storage.restoreApplication(first), /Nothing to restore/);
+  assert.deepEqual(await storage.listApplications(), []);
+  assert.deepEqual(await storage.restoreApplication(second), created);
+  assert.deepEqual(await storage.listApplications(), [created]);
+});

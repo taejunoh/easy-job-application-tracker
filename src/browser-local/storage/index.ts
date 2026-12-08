@@ -41,6 +41,9 @@ export type BackupPreview = Readonly<{
 
 const previewBackups = new WeakMap<BackupPreview, LocalBackup>();
 
+/** Opaque, single-use handle for undoing one delete. The record itself is held in memory only. */
+export type DeletedApplication = Readonly<{ id: string }>;
+
 export class DuplicateJobUrlError extends Error {
   constructor() {
     super("An application with this job URL already exists.");
@@ -179,8 +182,10 @@ async function transact<T>(
   }
 }
 
-function putRevision(settings: IDBObjectStore): void {
-  settings.put(crypto.randomUUID(), REVISION_KEY);
+function putRevision(settings: IDBObjectStore): string {
+  const revision = crypto.randomUUID();
+  settings.put(revision, REVISION_KEY);
+  return revision;
 }
 
 function readBackup<T>(context: TransactionContext<T>, onBackup: (backup: LocalBackup) => void): void {
@@ -220,6 +225,7 @@ function nextTimestamp(previous: string): string {
 
 export function createLocalTrackerStorage() {
   const previewRevisions = new WeakMap<BackupPreview, { revision: string | undefined }>();
+  const deletedApplications = new WeakMap<DeletedApplication, { record: unknown; revision: string }>();
 
   return {
     listApplications(): Promise<LocalApplication[]> {
@@ -296,18 +302,43 @@ export function createLocalTrackerStorage() {
       });
     },
 
-    deleteApplication(id: string, expectedUpdatedAt?: string): Promise<void> {
-      return transact("readwrite", ({ applications, settings, onResult }) => {
+    deleteApplication(id: string, expectedUpdatedAt?: string): Promise<DeletedApplication | null> {
+      return transact<DeletedApplication | null>("readwrite", ({ applications, settings, onResult, setResult }) => {
         onResult(applications.get(id), (record) => {
           if (expectedUpdatedAt !== undefined && record?.updatedAt !== expectedUpdatedAt) {
             throw new LocalDataChangedError();
           }
-          if (record) {
-            applications.delete(id);
-            putRevision(settings);
+          if (!record) {
+            setResult(null);
+            return;
           }
+          applications.delete(id);
+          const deleted: DeletedApplication = Object.freeze({ id });
+          deletedApplications.set(deleted, { record, revision: putRevision(settings) });
+          setResult(deleted);
         });
       });
+    },
+
+    async restoreApplication(deleted: DeletedApplication): Promise<LocalApplication> {
+      const snapshot = deletedApplications.get(deleted);
+      if (!snapshot) throw new Error("Nothing to restore.");
+      const application = checkedApplication(snapshot.record);
+
+      const restored = await transact<LocalApplication>("readwrite", (context) => {
+        const { applications, settings, onResult } = context;
+        onResult(settings.get(REVISION_KEY), (revision) => {
+          onResult(applications.getAll(), (records) => {
+            if (records.some((record) => record.id === application.id)) throw new LocalDataChangedError();
+            // An unchanged revision proves nothing was written since the delete, so the old state was valid as it was.
+            if (revision !== snapshot.revision) assertUniqueUrl(records, application);
+            applications.add(snapshot.record);
+            finishBackupSizedWrite(context, application);
+          });
+        });
+      });
+      deletedApplications.delete(deleted);
+      return restored;
     },
 
     getSettings(): Promise<LocalSettings> {

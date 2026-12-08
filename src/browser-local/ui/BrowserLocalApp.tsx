@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { localCivilDate, utcDate } from "../../lib/application-calendar";
 import {
-  LOCAL_JOB_TYPES, LOCAL_STATUSES, LocalBackupCapacityError, LocalDataChangedError, type createLocalTrackerStorage,
-  type LocalApplication, type LocalApplicationInput, type LocalSettings,
+  DuplicateJobUrlError, LOCAL_JOB_TYPES, LOCAL_STATUSES, LocalBackupCapacityError, LocalDataChangedError,
+  type createLocalTrackerStorage, type DeletedApplication, type LocalApplication, type LocalApplicationInput, type LocalSettings,
 } from "../storage";
 import ApplicationEditor from "./ApplicationEditor";
 import { BackupNudge, PrivacyLink } from "./BackupStatus";
@@ -22,7 +22,7 @@ import { useMediaQuery } from "./use-media-query";
 export type TrackerStorage = ReturnType<typeof createLocalTrackerStorage>;
 type Section = "Applications" | "Résumé" | "Backup";
 type NoticeAction = { label: string; onAction: () => void };
-type Notice = { id: number; text: string; sticky?: boolean; action?: NoticeAction };
+type Notice = { id: number; text: string; sticky?: boolean; action?: NoticeAction; focus?: boolean };
 type Patch = Partial<LocalApplicationInput>;
 
 const NAV: ReadonlyArray<{ section: Section; href: string }> = [
@@ -53,6 +53,13 @@ function readStoredView(): View {
 
 function Toast({ notice, onDismiss }: { notice: Notice; onDismiss: () => void }) {
   const [paused, setPaused] = useState(false);
+  const action = useRef<HTMLButtonElement>(null);
+  const dismiss = useRef<HTMLButtonElement>(null);
+
+  // A toast that replaces the control the user just used takes focus, so keyboard users land on its action.
+  useEffect(() => {
+    if (notice.focus) (action.current ?? dismiss.current)?.focus();
+  }, [notice.focus]);
 
   useEffect(() => {
     if (notice.sticky || paused) return;
@@ -65,8 +72,8 @@ function Toast({ notice, onDismiss }: { notice: Notice; onDismiss: () => void })
       onFocus={() => setPaused(true)}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false); }}>
       <span>{notice.text}</span>
-      {notice.action && <button type="button" className="bl-toast-action" onClick={notice.action.onAction}>{notice.action.label}</button>}
-      <button type="button" className="bl-icon-button" aria-label="Dismiss" onClick={onDismiss}><Icon name="x" size={16} /></button>
+      {notice.action && <button ref={action} type="button" className="bl-toast-action" onClick={notice.action.onAction}>{notice.action.label}</button>}
+      <button ref={dismiss} type="button" className="bl-icon-button" aria-label="Dismiss" onClick={onDismiss}><Icon name="x" size={16} /></button>
     </div>
   );
 }
@@ -79,6 +86,20 @@ function quickActionError(failure: unknown): { text: string; sticky: boolean } {
     return { text: "Not saved: the tracker is at its 32 MiB limit. Download a backup and remove old records.", sticky: false };
   }
   return { text: "Could not save. Try again.", sticky: false };
+}
+
+/** Every failed Undo stays on screen: the deleted record is only recoverable while the toast is. */
+function restoreError(failure: unknown): { text: string; retry: boolean } {
+  if (failure instanceof LocalDataChangedError) {
+    return { text: "Not restored: the tracker changed in another tab. Reload to see the latest.", retry: false };
+  }
+  if (failure instanceof DuplicateJobUrlError) {
+    return { text: "Not restored: another application now uses this posting URL.", retry: true };
+  }
+  if (failure instanceof LocalBackupCapacityError) {
+    return { text: "Not restored: the tracker is at its 32 MiB limit.", retry: true };
+  }
+  return { text: "Could not restore. Try again.", retry: true };
 }
 
 export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }) {
@@ -105,6 +126,7 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
   const heading = useRef<HTMLHeadingElement>(null);
   const focusRecordsAfterClose = useRef(false);
   const revealId = useRef<string | null>(null);
+  const revealFallbackToPage = useRef(false);
   const flashTimer = useRef<number | undefined>(undefined);
   const busyRef = useRef(new Set<string>());
   const fallbackFocus = useRef<readonly string[] | null>(null);
@@ -114,7 +136,7 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
   const wideViewport = useMediaQuery("(min-width: 1100px)");
   const wide = wideViewport && view === "list";
 
-  const showNotice = useCallback((text: string, options: { sticky?: boolean; action?: NoticeAction } = {}) => {
+  const showNotice = useCallback((text: string, options: { sticky?: boolean; action?: NoticeAction; focus?: boolean } = {}) => {
     noticeId.current += 1;
     setNotice({ id: noticeId.current, text, ...options });
   }, []);
@@ -193,9 +215,12 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
       const row = document.querySelector<HTMLElement>(`[data-record-id="${CSS.escape(id)}"]`);
       const open = row?.querySelector<HTMLElement>(".bl-record-link, .bl-ticket-open");
       if (!row || !open) {
-        focusHeading();
+        if (revealFallbackToPage.current) heading.current?.focus();
+        else focusHeading();
+        revealFallbackToPage.current = false;
         return;
       }
+      revealFallbackToPage.current = false;
       open.focus({ preventScroll: true });
       const reduced = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       row.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
@@ -278,13 +303,37 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
     }
   }
 
+  /** Show the Undo toast for a committed delete. The handle only lives in this closure, so reload or timeout ends the chance. */
+  function offerUndoDelete(deleted: DeletedApplication, company: string) {
+    let used = false;
+    const undo = () => {
+      if (used) return;
+      used = true;
+      dismissNotice();
+      storage.restoreApplication(deleted).then((record) => {
+        setApplications((records) => [record, ...records.filter(({ id }) => id !== record.id)]);
+        revealId.current = record.id;
+        revealFallbackToPage.current = true;
+        keepStorageAfterFirstSave();
+        showNotice(`${company} restored.`);
+      }, (failure) => {
+        used = false;
+        const { text, retry } = restoreError(failure);
+        showNotice(text, { sticky: true, focus: true, action: retry ? { label: "Try again", onAction: undo } : undefined });
+      });
+    };
+    showNotice(`${company} deleted.`, { action: { label: "Undo", onAction: undo } });
+  }
+
   async function deleteApplication() {
     if (!editor) return;
-    await storage.deleteApplication(editor.id, editor.updatedAt);
-    setApplications((records) => records.filter((record) => record.id !== editor.id));
+    const { id, company } = editor;
+    const deleted = await storage.deleteApplication(id, editor.updatedAt);
+    setApplications((records) => records.filter((record) => record.id !== id));
     focusRecordsAfterClose.current = true;
     keepStorageAfterFirstSave();
-    showNotice("Application deleted.");
+    if (deleted) offerUndoDelete(deleted, company);
+    else showNotice("Application deleted.");
   }
 
   /** Write a small change to one record. Returns the saved record, or null when it failed (a toast explains why). */

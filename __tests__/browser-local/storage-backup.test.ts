@@ -68,6 +68,11 @@ test("rejects a forged restore confirmation before opening IndexedDB", async () 
   })).rejects.toThrow("Preview a valid backup before restoring");
 });
 
+test("rejects a forged undo handle before opening IndexedDB", async () => {
+  await expect(createLocalTrackerStorage().restoreApplication({ id: "test-application" }))
+    .rejects.toThrow("Nothing to restore");
+});
+
 test("preserves legacy status and job type values during backup validation", () => {
   expect(previewBackup(JSON.stringify({
     ...backup,
