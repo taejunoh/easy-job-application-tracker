@@ -395,7 +395,7 @@ button:enabled, select:enabled { cursor: pointer; }
 .bl-search { position: relative; display: block; flex: 1; max-width: 360px; }
 .bl-search input { padding-left: 34px; height: var(--control-h); }
 .bl-search-icon { position: absolute; top: 50%; left: 11px; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
-.bl-job-type select { height: var(--control-h); width: auto; min-width: 140px; font-size: 14px; }
+:is(.bl-job-type, .bl-sort) select { height: var(--control-h); width: auto; min-width: 140px; font-size: 14px; }
 .bl-view-switch { display: inline-flex; gap: 2px; margin-left: auto; padding: 3px; border-radius: 8px; background: var(--sunk); }
 .bl-view-switch button {
   height: var(--control-h-sm);
@@ -704,7 +704,7 @@ button:enabled, select:enabled { cursor: pointer; }
   .bl-welcome { padding: 24px; }
   .bl-app :is(input:not([type="file"], [type="checkbox"], [type="radio"]), select, textarea) { min-height: 44px; font-size: 16px; }
   .bl-app textarea { min-height: 0; }
-  .bl-app :is(.bl-button, .bl-pipeline button, .bl-view-switch button, .bl-segmented-nav button, .bl-search input, .bl-job-type select, .bl-agenda-action, .bl-toast-action) { min-height: 44px; }
+  .bl-app :is(.bl-button, .bl-pipeline button, .bl-view-switch button, .bl-segmented-nav button, .bl-search input, .bl-job-type select, .bl-sort select, .bl-agenda-action, .bl-toast-action) { min-height: 44px; }
   .bl-agenda-actions { padding-right: 4px; }
   /* 36px chip with a 44px hit area: the transparent border is part of the control. */
   .bl-app .bl-chip-select select { inset: -9px 0; height: auto; min-height: 0; }
@@ -728,8 +728,8 @@ button:enabled, select:enabled { cursor: pointer; }
   .bl-pipeline button { justify-content: center; padding: 0 6px; font-size: 13px; }
   .bl-toolbar-row { flex-wrap: wrap; }
   .bl-search { flex: 1 1 100%; max-width: none; }
-  .bl-job-type { flex: 1 1 0; min-width: 0; }
-  .bl-app .bl-job-type select { width: 100%; min-width: 0; }
+  :is(.bl-job-type, .bl-sort) { flex: 1 1 0; min-width: 0; }
+  .bl-app :is(.bl-job-type, .bl-sort) select { width: 100%; min-width: 0; }
   .bl-view-switch { margin-left: 0; }
   .bl-view-switch button { padding: 0 9px; }
 }
