@@ -10,9 +10,9 @@ JobTracker is a browser-only job application tracker. Enter applications manuall
 
 ## Track applications
 
-Save a role with a company and job title, then mark it as applied when you submit your application. The status row at the top of the Applications page shows how many roles are in each stage; choose a stage to filter the list, board, or calendar.
+Save a role with a company and job title, then mark it as applied when you submit your application. The status row at the top of the Applications page shows how many roles are in each stage; choose a stage to filter the list, board, or calendar. Sort the list by newest applied, next step date, recently updated, or company name. The stage, job type, and sort stay in the page address, so they are kept when you reload the page or reopen a bookmark; search text is not kept.
 
-Change a status directly from the list or the board. Each quick change shows a message with **Undo**, which restores the previous status and applied date. Open a role to edit every field, compare its job description with your saved résumé, or delete it after confirming.
+Change a status directly from the list or the board. Each quick change shows a message with **Undo**, which restores the previous status and applied date. Open a role to edit every field, compare its job description with your saved résumé, or delete it after confirming. A deleted role can be restored with **Undo** while the message is on screen; after that, or after you reload the page, the deletion is final.
 
 **Up next** shows follow-ups that are overdue, due today, or coming up later this week. Choose **Done** when you finish a next step: it clears the step and adds a dated line to the role's notes. Choose **Snooze** to move a step to tomorrow or next week. Both actions can be undone. On wide screens Up next sits beside the list; elsewhere it is a summary bar you can expand.
 
