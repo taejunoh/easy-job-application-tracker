@@ -96,13 +96,18 @@ async function loadSettingsPage(context, baseUrl) {
   return page;
 }
 
+// The fixtures' follow-up dates are built around this day, so freezing the
+// page clock keeps Up next and the stale count the same on every run.
+const FIXTURE_NOW = new Date("2026-12-08T15:00:00.000Z");
+
 async function captureDashboard(context, baseUrl) {
   const page = await context.newPage();
 
   try {
+    await page.clock.setFixedTime(FIXTURE_NOW);
     await openStableScreenshotPage(page, baseUrl + "/");
     await page.waitForSelector("h1:has-text('Dashboard')");
-    await page.waitForSelector("text=Total Applied");
+    await page.waitForSelector("text=What needs your attention");
 
     await waitForDashboardReady(page);
     await waitForScreenshotReady(page);
@@ -115,6 +120,26 @@ async function captureDashboard(context, baseUrl) {
     await page.close();
   }
   console.log("✓ 01-dashboard.png");
+}
+
+async function captureApplicationsWorkspace(context, baseUrl) {
+  const page = await context.newPage();
+
+  try {
+    await page.clock.setFixedTime(FIXTURE_NOW);
+    await openStableScreenshotPage(page, baseUrl + "/applications");
+    await page.waitForSelector("h1:has-text('Applications')");
+    await page.waitForSelector("text=Globex Inc");
+    await waitForScreenshotReady(page);
+    await page.screenshot({
+      path: path.join(OUT_DIR, "02-applications-workspace.png"),
+      fullPage: true,
+      animations: "disabled",
+    });
+  } finally {
+    await page.close();
+  }
+  console.log("✓ 02-applications-workspace.png");
 }
 
 async function captureSettingsResume(context, baseUrl) {
@@ -401,6 +426,7 @@ async function main() {
     installAppApiPolicy: installSyntheticApiPolicy,
     captureAppScreenshots: async (context) => {
       await captureDashboard(context, baseUrl);
+      await captureApplicationsWorkspace(context, baseUrl);
       await captureSettingsResume(context, baseUrl);
       await captureExtensionPopup(context);
       await captureKeywordAnalysis(context);

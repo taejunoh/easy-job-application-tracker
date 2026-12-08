@@ -1,4 +1,6 @@
 import {
+  appliedApplicationsFixture,
+  applicationsFixture,
   extensionInstallationsFixture,
   settingsFixture,
   statsFixture,
@@ -8,6 +10,8 @@ const JSON_HEADERS = { "content-type": "application/json; charset=utf-8" };
 
 const EXPECTED_READS = new Map([
   ["GET /api/stats", statsFixture],
+  ["GET /api/applications", applicationsFixture],
+  ["GET /api/applications?status=Applied", appliedApplicationsFixture],
   ["GET /api/settings?includeResume=true", settingsFixture],
   ["GET /api/extension/installations", extensionInstallationsFixture],
 ]);

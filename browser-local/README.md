@@ -4,9 +4,27 @@
 
 JobTracker is a browser-only job application tracker. Enter applications manually, switch between list, board, and calendar views, and compare a saved resume with a pasted job description. The tracker runs from static files. Manual tracking requires no database, account, API keys, browser extension, or AI service.
 
-Save a role with a company and job title, then mark it as applied when you submit your application. On the Applications page, follow-ups show what is overdue, due today, or coming up later this week.
+![Fictional sample of the JobTracker browser edition with the application list and the Up next follow-ups](../docs/screenshots/browser-edition-applications.png)
 
-Use **Backup → Spreadsheet import and export** to open your applications in a spreadsheet or add records from a UTF-8 CSV file. Include a header and map at least the company and job title columns. Use `YYYY-MM-DD` dates. Preview the records before adding them. Keep the JSON backup for a full restore, including résumé text.
+*Synthetic sample data; no personal application data is shown.*
+
+## Track applications
+
+Save a role with a company and job title, then mark it as applied when you submit your application. The status row at the top of the Applications page shows how many roles are in each stage; choose a stage to filter the list, board, or calendar.
+
+Change a status directly from the list or the board. Each quick change shows a message with **Undo**, which restores the previous status and applied date. Open a role to edit every field, compare its job description with your saved résumé, or delete it after confirming.
+
+**Up next** shows follow-ups that are overdue, due today, or coming up later this week. Choose **Done** when you finish a next step: it clears the step and adds a dated line to the role's notes. Choose **Snooze** to move a step to tomorrow or next week. Both actions can be undone. On wide screens Up next sits beside the list; elsewhere it is a summary bar you can expand.
+
+## Install on your phone or computer
+
+You can add the tracker to your home screen so it opens like an app, without the browser's address bar:
+
+- **iPhone or iPad:** open the app in Safari, choose **Share → Add to Home Screen**, and keep **Open as Web App** on.
+- **Android:** open the app in Chrome, open the **⋮** menu, and choose **Install app** (or **Install and create shortcut**).
+- **Desktop Chrome or Edge:** use the install icon in the address bar.
+
+The installed app uses the same browser storage as the website on that device, so install it from the same address you already use.
 
 ## Optional AI extraction
 
@@ -51,6 +69,10 @@ For a separate GitHub Pages installation, select **GitHub Actions** in **Setting
 
 ## Data and backups
 
-Applications and resume text are saved in IndexedDB in the current browser profile for this origin. Clearing site data or changing the browser profile, hostname, protocol, or port can make that data unavailable. Export a JSON backup to move it to another browser or keep a copy. A backup contains application details and resume text, so keep it private. Restoring a backup replaces the data in the current browser after you confirm. The tracker keeps its JSON backups within 32 MiB. If a save would exceed that limit, shorten the new text or download a backup before deleting records you no longer need.
+Applications and resume text are saved in IndexedDB in the current browser profile for this origin. Clearing site data or changing the browser profile, hostname, protocol, or port can make that data unavailable. After your first save, the tracker asks the browser to keep its storage persistent; browsers decide whether to grant this. Safari may remove website data that has not been used for several days, so on iPhone and iPad installing the app to your home screen helps keep your data. Export a JSON backup to move it to another browser or keep a copy. A backup contains application details and resume text, so keep it private. Restoring a backup replaces the data in the current browser after you confirm. The tracker keeps its JSON backups within 32 MiB. If a save would exceed that limit, shorten the new text or download a backup before deleting records you no longer need.
+
+The header shows when you last downloaded a JSON backup. If your applications changed since then and the last backup is a week old or missing, the Applications page shows a reminder; choose **Back up now** or **Remind me in a week**. This date is stored only in the current browser. CSV exports do not count as backups because they leave out résumé text.
+
+Use **Backup → Spreadsheet import and export** to open your applications in a spreadsheet or add records from a UTF-8 CSV file. Include a header and map at least the company and job title columns. Use `YYYY-MM-DD` dates. Preview the records before adding them. Keep the JSON backup for a full restore, including résumé text.
 
 Resume import accepts UTF-8 TXT and unlocked PDFs with selectable text. Files can be up to 5 MB and PDFs can be up to 100 pages. PDF extraction runs in a browser worker using assets from the same host. For scanned PDFs, paste the text or use a TXT file. Only the resume text is saved. The original file remains on your device.

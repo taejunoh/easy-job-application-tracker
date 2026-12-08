@@ -8,17 +8,44 @@ export const statsFixture = {
   interview: 1,
   offer: 1,
   rejected: 1,
-  weeklyCount: 4,
-  monthlyCount: 6,
+  weeklyCount: 1,
+  monthlyCount: 4,
   recentApplications: [
-    { id: "1", jobTitle: "Senior Frontend Engineer", company: "Acme Corp",     status: "Interview", appliedDate: "2026-04-08T00:00:00.000Z" },
-    { id: "2", jobTitle: "Full Stack Developer",     company: "Globex Inc",    status: "Applied",   appliedDate: "2026-04-07T00:00:00.000Z" },
-    { id: "3", jobTitle: "Staff Engineer",           company: "Initech",       status: "Applied",   appliedDate: "2026-04-05T00:00:00.000Z" },
-    { id: "4", jobTitle: "Platform Engineer",        company: "Hooli",         status: "Offer",     appliedDate: "2026-04-02T00:00:00.000Z" },
-    { id: "5", jobTitle: "Backend Engineer",         company: "Umbrella Corp", status: "Applied",   appliedDate: "2026-03-30T00:00:00.000Z" },
-    { id: "6", jobTitle: "ML Engineer",              company: "Pied Piper",    status: "Rejected",  appliedDate: "2026-03-28T00:00:00.000Z" },
+    { id: "3", jobTitle: "Staff Engineer",           company: "Initech",       status: "Applied",   appliedDate: "2026-12-02T00:00:00.000Z" },
+    { id: "2", jobTitle: "Full Stack Developer",     company: "Globex Inc",    status: "Applied",   appliedDate: "2026-11-27T00:00:00.000Z" },
+    { id: "1", jobTitle: "Senior Frontend Engineer", company: "Acme Corp",     status: "Interview", appliedDate: "2026-11-24T00:00:00.000Z" },
+    { id: "4", jobTitle: "Platform Engineer",        company: "Hooli",         status: "Offer",     appliedDate: "2026-11-10T00:00:00.000Z" },
+    { id: "5", jobTitle: "Backend Engineer",         company: "Umbrella Corp", status: "Applied",   appliedDate: "2026-11-05T00:00:00.000Z" },
+    { id: "6", jobTitle: "ML Engineer",              company: "Pied Piper",    status: "Rejected",  appliedDate: "2026-10-28T00:00:00.000Z" },
   ],
 };
+
+// Fictional application records for the Applications workspace and the
+// dashboard's follow-up count. Dates sit around the capture date so the
+// Up next agenda shows overdue, today and this-week items.
+const applicationRecord = (record) => ({
+  url: `https://jobs.example.com/${record.id}`,
+  description: null,
+  notes: null,
+  salary: null,
+  updatedAt: record.appliedDate,
+  nextStep: null,
+  nextStepDate: null,
+  ...record,
+});
+
+export const applicationsFixture = [
+  applicationRecord({ id: "1", jobTitle: "Senior Frontend Engineer", company: "Acme Corp",     status: "Interview", appliedDate: "2026-11-24T00:00:00.000Z", location: "Seattle, WA",   jobType: "Hybrid", nextStep: "Portfolio review",     nextStepDate: "2026-12-08" }),
+  applicationRecord({ id: "2", jobTitle: "Full Stack Developer",     company: "Globex Inc",    status: "Applied",   appliedDate: "2026-11-27T00:00:00.000Z", location: "Remote (US)",   jobType: "Remote", nextStep: "Send follow-up email", nextStepDate: "2026-12-05" }),
+  applicationRecord({ id: "3", jobTitle: "Staff Engineer",           company: "Initech",       status: "Applied",   appliedDate: "2026-12-02T00:00:00.000Z", location: "Austin, TX",    jobType: "Onsite" }),
+  applicationRecord({ id: "4", jobTitle: "Platform Engineer",        company: "Hooli",         status: "Offer",     appliedDate: "2026-11-10T00:00:00.000Z", location: "Palo Alto, CA", jobType: "Hybrid", nextStep: "Reply to offer",       nextStepDate: "2026-12-11" }),
+  applicationRecord({ id: "5", jobTitle: "Backend Engineer",         company: "Umbrella Corp", status: "Applied",   appliedDate: "2026-11-05T00:00:00.000Z", location: "Chicago, IL",   jobType: "Onsite" }),
+  applicationRecord({ id: "6", jobTitle: "ML Engineer",              company: "Pied Piper",    status: "Rejected",  appliedDate: "2026-10-28T00:00:00.000Z", location: "Remote",        jobType: "Remote" }),
+];
+
+export const appliedApplicationsFixture = applicationsFixture.filter(
+  ({ status }) => status === "Applied",
+);
 
 export const settingsFixture = {
   llmProvider: "anthropic",

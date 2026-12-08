@@ -6,13 +6,17 @@ JobTracker helps you save job applications, track their status, and plan follow-
 
 The **server edition** described below is a private, self-hosted web app backed by PostgreSQL. It supports resume matching and an optional Chrome extension that captures job postings.
 
-![Fictional sample of the JobTracker Applications workspace with the list and application record open](docs/screenshots/02-applications-workspace.png)
+![Fictional sample of the JobTracker Applications workspace with the list and the Up next follow-ups](docs/screenshots/02-applications-workspace.png)
 
 *Synthetic sample data; no personal application data is shown.*
 
 ## Track applications
 
 The **Applications** workspace has three views. **List** shows sortable application records, including status, dates, location, and next step; you can change a status directly in the list. **Board** groups applications by status. **Calendar** shows scheduled next steps by week, with controls to move between weeks or return to today. Search by job title or company, and filter by status or job type; the same filters apply across the views.
+
+**Up next**, beside the list on wide screens, shows next steps that are overdue, due today, or coming up later this week. It appears when the list is unfiltered.
+
+The **Dashboard** starts with what needs your attention: applications with no update for 30 or more days after you applied, roles in the interview stage, and open offers. Below that are your totals and recent applications.
 
 Open a record from any view to see its details, notes, source listing, and next step. Choose **Edit application** to update its status, next step, or next-step date. A dated next step appears in the Calendar view. On narrow screens, the navigation becomes a menu, workspace controls reflow, and long company names and job titles wrap to stay readable.
 
