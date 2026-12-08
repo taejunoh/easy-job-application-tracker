@@ -11,7 +11,7 @@ import FollowUps, { groupFollowUps } from "./FollowUps";
 import { ApplicationBoard, ApplicationCalendar, ApplicationList, VIEWS, type View } from "./ApplicationViews";
 import { Icon } from "./icons";
 import { BackupPanel, ResumePanel } from "./SettingsPanels";
-import { filterApplications, sortApplications } from "./model";
+import { filterApplications, isSortKey, listStateHash, readListState, SORTS, sortApplications, type SortKey } from "./model";
 import {
   getBackupNudgeSnoozedUntil, getLastBackupAt, requestPersistentStorage, setLastBackupAt,
   shouldShowBackupNudge, snoozeBackupNudge,
@@ -36,8 +36,9 @@ const AGENDA_FOCUS = ["bl-agenda-title", "bl-records-title"] as const;
 const monthDay = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
 function sectionFromHash(hash: string): Section {
-  if (hash === "#resume") return "Résumé";
-  if (hash === "#backup") return "Backup";
+  const path = hash.split("?")[0];
+  if (path === "#resume") return "Résumé";
+  if (path === "#backup") return "Backup";
   return "Applications";
 }
 
@@ -89,8 +90,10 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
   const [section, setSection] = useState<Section>(() => sectionFromHash(window.location.hash));
   const [view, setView] = useState<View>(readStoredView);
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
-  const [jobTypeFilter, setJobTypeFilter] = useState("");
+  const [initialList] = useState(() => readListState(window.location.hash));
+  const [statusFilter, setStatusFilter] = useState(initialList.status);
+  const [jobTypeFilter, setJobTypeFilter] = useState(initialList.jobType);
+  const [sort, setSort] = useState<SortKey>(initialList.sort);
   const [editor, setEditor] = useState<LocalApplication | null | undefined>(undefined);
   const [editorDirty, setEditorDirty] = useState(false);
   const [resumeDraft, setResumeDraft] = useState<string | null>(null);
@@ -132,6 +135,15 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
+
+  // Keep status, job type and sort in the URL (never the search text) so a
+  // reload or a bookmark restores the same list. replaceState does not fire
+  // hashchange, so this never moves focus or adds history entries.
+  useEffect(() => {
+    if (section !== "Applications") return;
+    const next = listStateHash({ status: statusFilter, jobType: jobTypeFilter, sort });
+    if (window.location.hash !== next) window.history.replaceState(window.history.state, "", next);
+  }, [section, statusFilter, jobTypeFilter, sort]);
 
   useEffect(() => {
     document.title = `${section} · JobTracker`;
@@ -214,8 +226,8 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
     return filterApplications(records, search, "");
   }, [applications, jobTypeFilter, search]);
   const filtered = useMemo(
-    () => sortApplications(statusFilter ? scoped.filter(({ status }) => status === statusFilter) : scoped),
-    [scoped, statusFilter],
+    () => sortApplications(statusFilter ? scoped.filter(({ status }) => status === statusFilter) : scoped, sort),
+    [scoped, statusFilter, sort],
   );
   const filtersActive = Boolean(search.trim() || statusFilter || jobTypeFilter);
 
@@ -369,6 +381,12 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
             <select value={jobTypeFilter} onChange={(event) => setJobTypeFilter(event.target.value)}>
               <option value="">All job types</option>
               {jobTypes.map((jobType) => <option key={jobType}>{jobType}</option>)}
+            </select>
+          </label>
+          <label className="bl-sort">
+            <span className="bl-visually-hidden">Sort applications</span>
+            <select value={sort} onChange={(event) => { if (isSortKey(event.target.value)) setSort(event.target.value); }}>
+              {SORTS.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
             </select>
           </label>
           <div className="bl-view-switch" role="group" aria-label="Application view">
