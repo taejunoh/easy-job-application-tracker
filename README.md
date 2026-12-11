@@ -87,7 +87,9 @@ Under **Settings**, upload a PDF or TXT resume and save settings to enable keywo
 ## More guidance
 
 - [Manual development setup](docs/setup/manual.md) — host-installed PostgreSQL, environment variables, migrations, and detailed extension setup.
+- [Development checks](docs/setup/manual.md#development-checks) — dependency audit when resuming work and README tests before pushing.
 - [Deployment and operations overview](docs/setup/deployment.md) — production boundary and links to the authoritative operator runbook.
+- [Merge and deployment checklist](docs/operations/production-runbook.md#merge-and-deployment-checklist) — approvals and commit-specific checks.
 - [Production operations runbook](docs/operations/production-runbook.md) — authoritative production deployment, backup, recovery, and incident procedures.
 
 ## License

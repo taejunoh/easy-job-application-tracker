@@ -92,6 +92,22 @@ Never point Preview at the Production database.
 
 ## Deployment and release verification
 
+### Merge and deployment checklist
+
+Before merging:
+
+- [ ] Confirm the PR checks passed for the exact head commit. If a check fails, report the failed check and its impact. Hold the merge unless the release owner explicitly approves the named exception and repository rules permit it.
+- [ ] Tell the release owner that merging to `main` starts a Vercel Production deployment. Check the [Cloudflare workflow's path filters](../../.github/workflows/cloudflare-browser-local.yml) and say whether the merge will also publish the browser edition. Obtain merge approval for the expected deployments.
+
+After merging:
+
+- [ ] Record the merge commit and check the result of each deployment for that commit. Confirm that Vercel Production serves the canonical URL. If Cloudflare publishes a build, confirm that the [public browser app](https://easy-job-application-tracker.pages.dev/) opens.
+- [ ] Verify the new `main` commit's **CI**, **Fresh Docker onboarding**, and **Browser-local tracker** runs. Record each result separately from deployment status.
+- [ ] After Vercel is ready, verify [Production monitor](#authenticated-production-monitoring) on the same `main` commit. For a routine manual run, leave `expect_writes_stopped` set to `false` so it only checks authenticated stats.
+- [ ] Report the merge commit, deployment results, workflow results, and monitor result with links. Mark any failed, pending, or skipped item explicitly and state the reason when known.
+
+### Server release verification
+
 1. Confirm CI is green for the exact commit and the worktree is clean.
 2. Confirm the target is Vercel Production and the database target is the
    intended Neon project without displaying connection details.
