@@ -94,6 +94,20 @@ Provider models are selected internally; the Settings UI does not offer a model 
 
 ## Development checks
 
+### When resuming work
+
+From the repository root, run `npm run check:audit` before resuming a branch or pull request, even if its lockfile is unchanged. New advisories can affect versions that passed an earlier check. If the audit fails, run the same command on the current `main` baseline to see whether it already fails there. Report any baseline failure separately and resolve it before merging.
+
+### Before pushing README changes
+
+Run the existing README guide tests from the repository root and check that the edited links resolve. Run this targeted test even for documentation-only changes.
+
+```bash
+npm run test:ci -- __tests__/docs/readme-user-guide.test.ts
+```
+
+### Before opening a pull request
+
 Run the repository checks before opening a pull request:
 
 ```bash
