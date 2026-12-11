@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "reviewedOn": "2026-12-07",
-  "reviewBy": "2026-12-16",
+  "reviewedOn": "2026-12-11",
+  "reviewBy": "2027-01-11",
   "exceptions": [
     {
       "id": "GHSA-g3hv-75wg-m249",
@@ -13,11 +13,6 @@
         "@jest/globals",
         "@jest/reporters",
         "@jest/transform",
-        "@typescript-eslint/eslint-plugin",
-        "@typescript-eslint/parser",
-        "@typescript-eslint/type-utils",
-        "@typescript-eslint/typescript-estree",
-        "@typescript-eslint/utils",
         "babel-jest",
         "babel-plugin-istanbul",
         "glob",
@@ -30,11 +25,10 @@
         "jest-runtime",
         "jest-snapshot",
         "minimatch",
-        "test-exclude",
-        "typescript-eslint"
+        "test-exclude"
       ],
-      "rationale": "Affected minimatch versions are reached through the TypeScript ESLint and Jest development toolchains. They match patterns from repository configuration. The production dependency audit reports no findings.",
-      "remediation": "Upgrade TypeScript ESLint, Jest, and test-exclude when their supported dependency ranges resolve patched minimatch versions, then remove this exception."
+      "rationale": "Pattern expansion can exhaust resources. Jest and test-exclude use minimatch 9.0.9 and 10.2.6 for repository-controlled patterns. Development only. The production audit is clean.",
+      "remediation": "Upgrade Jest and the Istanbul coverage chain when both support minimatch >=11.0.8 through their direct and transitive dependencies."
     },
     {
       "id": "GHSA-c859-jr93-m5j4",
@@ -46,11 +40,6 @@
         "@jest/globals",
         "@jest/reporters",
         "@jest/transform",
-        "@typescript-eslint/eslint-plugin",
-        "@typescript-eslint/parser",
-        "@typescript-eslint/type-utils",
-        "@typescript-eslint/typescript-estree",
-        "@typescript-eslint/utils",
         "babel-jest",
         "babel-plugin-istanbul",
         "glob",
@@ -63,11 +52,10 @@
         "jest-runtime",
         "jest-snapshot",
         "minimatch",
-        "test-exclude",
-        "typescript-eslint"
+        "test-exclude"
       ],
-      "rationale": "Affected minimatch versions are reached through the TypeScript ESLint and Jest development toolchains. They match patterns from repository configuration. The production dependency audit reports no findings.",
-      "remediation": "Upgrade TypeScript ESLint, Jest, and test-exclude when their supported dependency ranges resolve patched minimatch versions, then remove this exception."
+      "rationale": "Escaped literals can match unintended paths. Jest and test-exclude use minimatch 9.0.9 and 10.2.6 for repository test and coverage selection. Development only. The production audit is clean.",
+      "remediation": "Upgrade Jest and the Istanbul coverage chain when both support minimatch >=11.0.8 through their direct and transitive dependencies."
     },
     {
       "id": "GHSA-3g3m-2fjr-6pw4",
@@ -92,8 +80,8 @@
         "jest-snapshot",
         "test-exclude"
       ],
-      "rationale": "Affected glob versions are reached through Jest and test-exclude, which walk repository paths in local and CI test runs. The production dependency audit reports no findings.",
-      "remediation": "Upgrade Jest and test-exclude when their supported dependency ranges resolve patched glob versions, then remove this exception."
+      "rationale": "Traversal can continue after cancellation in glob 10.5.0 under test-exclude. Jest’s glob 13.0.7 fixes this path for Jest itself. Development only. The production audit is clean.",
+      "remediation": "Remove when babel-plugin-istanbul supports a test-exclude release resolving glob >=13.0.7."
     },
     {
       "id": "GHSA-qxr8-q827-836c",
@@ -118,8 +106,8 @@
         "jest-snapshot",
         "test-exclude"
       ],
-      "rationale": "Affected glob versions are reached through Jest and test-exclude, which walk repository paths in local and CI test runs. The production dependency audit reports no findings.",
-      "remediation": "Upgrade Jest and test-exclude when their supported dependency ranges resolve patched glob versions, then remove this exception."
+      "rationale": "Ignore patterns can expand without a limit in Jest’s glob 13.0.7. Test discovery uses repository configuration. Development only. The production audit is clean.",
+      "remediation": "Remove when Jest supports glob >=14.0.6 and no coverage dependency resolves an affected version."
     },
     {
       "id": "GHSA-c6wh-w8c3-cv3g",
@@ -144,8 +132,8 @@
         "jest-snapshot",
         "test-exclude"
       ],
-      "rationale": "Affected glob versions are reached through Jest and test-exclude, which walk repository paths in local and CI test runs. The production dependency audit reports no findings.",
-      "remediation": "Upgrade Jest and test-exclude when their supported dependency ranges resolve patched glob versions, then remove this exception."
+      "rationale": "Braces in a working directory can defeat absolute ignore patterns in glob 10.5.0 and 13.0.7, affecting coverage or test selection. Development only. The production audit is clean.",
+      "remediation": "Remove when Jest and the Istanbul coverage chain both support glob >=14.0.6."
     }
   ]
 }
