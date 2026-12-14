@@ -2,15 +2,31 @@
 
 JobTracker helps you save job applications, track their status, and plan follow-ups.
 
-**[Open the public browser app](https://easy-job-application-tracker.pages.dev/)** to start tracking in your browser without an account, Git, or Docker. The browser edition supports quick saves, follow-up dates, CSV import and export, and JSON backups. Your records stay in the browser profile you use to open the app. See the [browser edition guide](browser-local/README.md) for features, backups, and Cloudflare Pages deployment.
+**[Open the public browser app](https://easy-job-application-tracker.pages.dev/)** to get started without an account, Git, or Docker. Your records stay in this browser profile. Download a JSON backup from **Backup** before clearing site data or switching browsers.
 
-The **server edition** described below is a private, self-hosted web app backed by PostgreSQL. It supports resume matching and an optional Chrome extension that captures job postings.
+## Browser edition
+
+Choose **Add your first application**, enter the company and job title, then select **Save for later** or **Mark as applied**. Add a **Next step** and **Next step date** to put a follow-up on your calendar.
+
+![Browser edition showing eight fictional applications and the Up next agenda grouped by due date](docs/screenshots/browser-edition-applications.png)
+
+- **Find a role.** In **List**, scan company initials and status labels, or select a stage above the search box to filter the results. Use the status dropdown in a row to update it.
+- **Plan your day.** On wide screens, **Up next** appears beside the list when you have overdue tasks or follow-ups due this week. Choose **Hide agenda** for a full-width list or **Show agenda** to bring it back.
+- **Edit beside the list.** Select a company or job title. The row stays highlighted while the editor replaces the agenda. Choose **Save changes** or close the editor to return to your previous layout.
+
+![Browser edition with Northstar selected and its job details and next step open beside the list](docs/screenshots/browser-edition-editor.png)
+
+*Both screenshots use fictional records.* See the [browser edition guide](browser-local/README.md) for Board and Calendar views, CSV import and export, backup and restore, and Cloudflare Pages deployment.
+
+## Server edition
+
+The **server edition** is a private, self-hosted web app backed by PostgreSQL. It supports resume matching and an optional Chrome extension that captures job postings.
 
 ![Fictional sample of the JobTracker Applications workspace with the list and the Up next follow-ups](docs/screenshots/02-applications-workspace.png)
 
-*Synthetic sample data; no personal application data is shown.*
+*Server edition with fictional applications.*
 
-## Track applications
+### Track applications
 
 The **Applications** workspace has three views. **List** shows sortable application records, including status, dates, location, and next step; you can change a status directly in the list. **Board** groups applications by status. **Calendar** shows scheduled next steps by week, with controls to move between weeks or return to today. Search by job title or company, and filter by status or job type; the same filters apply across the views.
 

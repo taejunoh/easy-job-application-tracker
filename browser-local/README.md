@@ -6,15 +6,33 @@ JobTracker is a browser-only job application tracker. Enter applications manuall
 
 ![Fictional sample of the JobTracker browser edition with the application list and the Up next follow-ups](../docs/screenshots/browser-edition-applications.png)
 
-*Synthetic sample data; no personal application data is shown.*
+*The screenshots in this guide use fictional applications.*
 
 ## Track applications
 
-Save a role with a company and job title, then mark it as applied when you submit your application. The status row at the top of the Applications page shows how many roles are in each stage; choose a stage to filter the list, board, or calendar. Sort the list by newest applied, next step date, recently updated, or company name. The stage, job type, and sort stay in the page address, so they are kept when you reload the page or reopen a bookmark; search text is not kept.
+Choose **Add your first application** or **Add application**. Enter a company and job title. Choose **Save for later** to keep a posting or **Mark as applied** if you have already submitted your application.
+
+- **List** shows company initials and status labels on desktop. Sort by newest applied, next step date, recently updated, or company name.
+- **Board** groups roles by status.
+- **Calendar** shows dated next steps by week.
+
+Select a stage above the search box to filter any view. The number beside each stage shows how many roles match your search and job type. The stage, job type, and sort order stay in the page address when you reload or reopen a bookmark. Search text stays out of the address.
+
+### Edit a role beside the list
+
+On screens at least 1,100 pixels wide, select a company or job title in **List**. The selected row stays highlighted and its details open on the right. Update the status, **Next step**, or **Next step date**, then choose **Save changes**. Closing the editor restores the previous agenda layout. If you have unsaved edits, the app asks before discarding them.
+
+![Northstar highlighted in the list with the Edit application panel open on the right](../docs/screenshots/browser-edition-editor.png)
+
+On narrower screens, in **Board** or **Calendar**, and when adding a role, the editor opens over the workspace. Resizing the window while editing keeps your draft.
 
 Change a status directly from the list or the board. Each quick change shows a message with **Undo**, which restores the previous status and applied date. Open a role to edit every field, compare its job description with your saved résumé, or delete it after confirming. A deleted role can be restored with **Undo** while the message is on screen; after that, or after you reload the page, the deletion is final.
 
-**Up next** shows follow-ups that are overdue, due today, or coming up later this week. Choose **Done** when you finish a next step: it clears the step and adds a dated line to the role's notes. Choose **Snooze** to move a step to tomorrow or next week. Both actions can be undone. On wide screens Up next sits beside the list; elsewhere it is a summary bar you can expand.
+### Manage follow-ups
+
+**Up next** shows follow-ups that are overdue, due today, or coming up later this week. Choose **Done** when you finish a next step: it clears the step and adds a dated line to the role's notes. Choose **Snooze** to move a step to tomorrow or next week. Both actions can be undone.
+
+When you have follow-ups due this week or earlier, **Up next** sits beside the desktop list. Choose **Hide agenda** to give the list the full width and **Show agenda** to restore the panel. In other views and on smaller screens, expand the **Up next** bar to see your tasks.
 
 ## Install on your phone or computer
 
