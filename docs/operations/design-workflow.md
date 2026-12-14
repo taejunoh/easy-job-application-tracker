@@ -1,0 +1,8 @@
+# UI design workflow
+
+1. **Discover the task.** Ask who uses the screen, what they need to finish, and what must stay familiar. Identify the affected editions and agree on a concrete success criterion.
+2. **Inspect the current screen.** Walk through the task with fictional data. Record the viewport, the step where the user gets stuck, and a screenshot showing the issue. List existing actions and states to preserve.
+3. **Let the user choose.** Build interactive mockups of the alternatives with the same sample data. Let the user try the main action and recovery path. Record their choice and trade-offs before implementation.
+4. **Implement and verify.** Preserve existing features and data behavior. Repeat the original task on desktop and at narrow widths, including both sides of any changed breakpoint. Check keyboard focus, scrolling, long labels, empty and error states, and access to every existing action. Record tested dimensions and results.
+5. **Update the guides in the same PR.** Compare the [main README](../../README.md) and [browser guide](../../browser-local/README.md) with the running UI. Update affected steps, labels, and alt text. Replace affected screenshots using fictional data and inspect the rendered guides. Follow the [screenshot guide](../screenshots/README.md) for capture instructions. Explain any unchanged guide or image in the PR.
+6. **Release with approval.** Share the verified screens and PR checks. Follow the [merge and deployment checklist](production-runbook.md#merge-and-deployment-checklist) for approval, Vercel Production and applicable Cloudflare Pages deployments, main-branch CI, and the Production monitor. Report links and any skipped or failed checks.
