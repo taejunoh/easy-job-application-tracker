@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as vm from "node:vm";
+import { pairFromPopup } from "../../scripts/lib/pair-from-popup";
 
 const popupScript = readFileSync(
   join(process.cwd(), "extension/popup.js"),
@@ -250,6 +251,46 @@ function permissionFor(origin: string) {
 }
 
 describe("trusted extension storage", () => {
+  it("waits for startup before driving pairing when storage is slow", async () => {
+    const gate = deferred<void>();
+    const harness = loadLifecyclePopup({ storageGetGate: gate });
+    const status = harness.getElement("connectionStatus");
+    const html = readFileSync(join(process.cwd(), "extension/popup.html"), "utf8");
+    const prompt = html.match(/<div id="connectionStatus" class="([^"]+)"[^>]*>([^<]*)</u);
+    if (!prompt) throw new Error("Missing connection status in popup");
+    [, status.className, status.textContent] = prompt;
+    harness.fetchMock.mockResolvedValueOnce({ ok: false, status: 401 });
+
+    // Complete startup at the first wait, or between input and click if
+    // the driver mistakes the initial HTML for an initialized popup.
+    async function finishStartup() {
+      gate.resolve();
+      await harness.ready();
+    }
+    const popup = {
+      async waitForText(selector: string, text: string) {
+        const [id, className] = selector.split(".");
+        expect(id).toBe("#connectionStatus");
+        const matches = () => status.textContent.includes(text) &&
+          (!className || status.className.split(" ").includes(className));
+        if (!matches()) await finishStartup();
+        expect(matches()).toBe(true);
+      },
+      async fill(selector: string, value: string) {
+        harness.getElement(selector.slice(1)).value = value;
+      },
+      async click(selector: string) {
+        expect(selector).toBe("#connectBtn");
+        await finishStartup();
+        await harness.api.connectServer();
+      },
+    };
+
+    await pairFromPopup(popup, "https://jobs.example.com", "fictional");
+    expect(harness.fetchMock).toHaveBeenCalledTimes(1);
+    expect(status.textContent).toContain("not accepted");
+  });
+
   it("treats a fresh installation as ready for pairing, not as legacy", async () => {
     const harness = loadLifecyclePopup();
 

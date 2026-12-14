@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 
 import pg from "pg";
 import { chromium } from "playwright";
+import { pairFromPopup } from "./lib/pair-from-popup.js";
 
 import {
   E2E_ACCESS_TOKEN,
@@ -171,10 +172,9 @@ async function run() {
   );
   rememberPopup(popup);
   await waitForPopupExtraction(popup);
-  await waitForText(popup, "#connectionStatus", "Disconnected");
 
   processState.step = "invalid pairing rejection";
-  await connectFromPopup(popup, E2E_INVALID_ACCESS_TOKEN);
+  await pairFromPopup(popup, E2E_SERVER_ORIGIN, E2E_INVALID_ACCESS_TOKEN);
   await waitForText(popup, "#connectionStatus", "not accepted");
   await requireEmptyTokenInput(popup);
   await requireCredentialAndPermissionState(popup, {
@@ -183,6 +183,7 @@ async function run() {
   });
 
   processState.step = "origin-bound pairing rejection";
+  updateDiagnostic("pairing-setup", "origin-pairing-setup");
   await popup.close();
   forgetPopup(popup);
   const grantA = await createPairingGrant(adminCookie, identity.origin);
@@ -197,21 +198,24 @@ async function run() {
     installationB.identity.origin,
   );
   rememberPopup(popupB);
-  await connectFromPopup(popupB, grantA.code);
+  updateDiagnostic("pairing-input", "origin-pairing-input");
+  await pairFromPopup(popupB, E2E_SERVER_ORIGIN, grantA.code);
+  updateDiagnostic("pairing-response", "origin-pairing-response");
   await waitForText(popupB, "#connectionStatus", "not accepted");
+  updateDiagnostic("pairing-cleanup", "origin-pairing-cleanup");
   await requireCredentialAndPermissionState(popupB, {
     hasCredential: false,
     hasPermission: false,
   });
 
+  updateDiagnostic("pairing-complete", "none");
   processState.step = "valid extension pairing";
   await popupB.close();
   forgetPopup(popupB);
   await grantOptionalHostPermission(context, identity.id);
   popup = await openActionPopup(browserCdp, worker, jobPage, identity.origin);
   rememberPopup(popup);
-  await waitForText(popup, "#connectionStatus", "Disconnected");
-  await connectFromPopup(popup, grantA.code);
+  await pairFromPopup(popup, E2E_SERVER_ORIGIN, grantA.code);
   await waitForText(popup, "#connectionStatus", "Connected to");
   await requireEmptyTokenInput(popup);
   await requireCredentialAndPermissionState(popup, {
@@ -247,7 +251,7 @@ async function run() {
     installationB.identity.origin,
   );
   rememberPopup(popupB);
-  await connectFromPopup(popupB, expiredGrant.code);
+  await pairFromPopup(popupB, E2E_SERVER_ORIGIN, expiredGrant.code);
   await waitForText(popupB, "#connectionStatus", "not accepted");
 
   processState.step = "two-install isolation";
@@ -268,7 +272,7 @@ async function run() {
     installationB.identity.origin,
   );
   rememberPopup(popupB);
-  await connectFromPopup(popupB, grantB.code);
+  await pairFromPopup(popupB, E2E_SERVER_ORIGIN, grantB.code);
   await waitForText(popupB, "#connectionStatus", "Connected to");
   const connectionB = await readInstallationConnection(popupB);
   requireCondition(
@@ -1180,12 +1184,6 @@ class CdpPopup {
 async function waitForPopupExtraction(popup) {
   await popup.waitForVisible("#form", 10_000);
   requireCondition(await popup.exists("#jobTitle"), "job form did not attach");
-}
-
-async function connectFromPopup(popup, token) {
-  await popup.fill("#serverUrl", E2E_SERVER_ORIGIN);
-  await popup.fill("#accessToken", token);
-  await popup.click("#connectBtn");
 }
 
 async function waitForText(popup, selector, text) {
