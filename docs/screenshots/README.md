@@ -81,3 +81,10 @@ The [main README](../../README.md) and [browser edition guide](../../browser-loc
 - `browser-edition-editor.png` shows the same list after selecting Northstar.
 
 Capture these separately from the server screenshots. Use only synthetic records and block requests outside the local origin.
+
+From the repository root, run `npm ci`, `npm --prefix browser-local ci` and `npx playwright install --only-shell chromium` once for a fresh checkout.
+
+- `npm run test:browser:workspace` checks the empty state, 1 and 153 fictional records, long labels, agenda, search, keyboard focus, resizing and saving at widths from 390 to 1440 pixels. CI runs this check without writing images.
+- `npm run screenshots:browser` replaces just the two browser PNGs above. Append `-- --chrome` to use an installed Google Chrome instead of bundled Chromium. Review both images before committing. Font rendering may differ across systems.
+
+Both commands start and stop their own loopback Vite server, isolate browser storage, and block external requests. No server setup or credentials are needed.
