@@ -75,7 +75,9 @@ Preview the production build using the URL Vite prints. Publish the full content
 
 ### Cloudflare Pages
 
-The [public app](https://easy-job-application-tracker.pages.dev/) is served by the Cloudflare Pages Direct Upload project `easy-job-application-tracker`. The [Deploy browser-local to Cloudflare Pages workflow](../.github/workflows/cloudflare-browser-local.yml) runs when a push to `main` changes a path listed in the workflow. It installs dependencies, runs tests, builds the app, and uploads `browser-local/dist/` with Wrangler. Pull requests do not trigger this deployment. The static app uses browser storage and has no connection to the self-hosted app's production database.
+The [public app](https://easy-job-application-tracker.pages.dev/) is served by the Cloudflare Pages Direct Upload project `easy-job-application-tracker`. The [Deploy browser-local to Cloudflare Pages workflow](../.github/workflows/cloudflare-browser-local.yml) runs when a push to `main` changes a file that matches its path filters. A change to `browser-local/README.md` alone skips deployment. If the same push also changes the app, its static assets, a listed shared file, or the workflow itself, deployment still runs. Pull requests do not trigger this deployment.
+
+The workflow installs dependencies, runs tests, builds the app, and uploads `browser-local/dist/` with Wrangler. The static app uses browser storage and has no connection to the self-hosted app's production database.
 
 After a matching change reaches `main`, check the [Cloudflare deployment runs](https://github.com/taejunoh/easy-job-application-tracker/actions/workflows/cloudflare-browser-local.yml) and open the public address to verify the update. To republish manually, open the same workflow in **Actions**, choose **Run workflow**, and select `main`.
 
