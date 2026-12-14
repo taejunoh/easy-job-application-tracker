@@ -50,7 +50,7 @@ function StatusSelect({ application, onChange, busy }: {
   );
 }
 
-export function ApplicationList({ applications, onEdit, onStatusChange, busyIds }: ViewProps) {
+export function ApplicationList({ applications, onEdit, onStatusChange, busyIds, selectedId }: ViewProps & { selectedId?: string }) {
   const today = localCivilDate(new Date());
   return (
     <div className="bl-table-wrap">
@@ -67,13 +67,14 @@ export function ApplicationList({ applications, onEdit, onStatusChange, busyIds 
           const where = [application.location, application.jobType].filter((part): part is string => Boolean(part));
           const [place, kind] = where.length === 2 && where[0].toLowerCase() === where[1].toLowerCase() ? [where[0]] : where;
           return (
-            <tr role="row" key={application.id} data-status={application.status} data-record-id={application.id}>
+            <tr role="row" aria-selected={selectedId === application.id || undefined} key={application.id} data-status={application.status} data-record-id={application.id}>
               <th scope="row" role="rowheader">
                 <button type="button" className="bl-record-link" onClick={() => onEdit(application)}>
+                  <i className="bl-initial" aria-hidden="true">{Array.from(application.company)[0]}</i>
                   <strong>{application.company}</strong><span>{application.jobTitle}</span>
                 </button>
               </th>
-              <td role="cell"><StatusSelect application={application} onChange={onStatusChange} busy={busyIds?.has(application.id)} /></td>
+              <td role="cell"><StatusSelect application={application} onChange={selectedId === application.id ? undefined : onStatusChange} busy={busyIds?.has(application.id)} /></td>
               <td role="cell">{place
                 ? <><span className="bl-place">{place}</span>{kind && <span className="bl-sub">{kind}</span>}</>
                 : <EmptyCell />}</td>

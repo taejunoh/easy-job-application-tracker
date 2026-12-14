@@ -11,7 +11,9 @@ function withScheme(url: string): string {
   return !url.includes("://") && !/\s/.test(url) && url.includes(".") ? `https://${url}` : url;
 }
 
-export default function ApplicationEditor({ application, resumeText, onSave, onDelete, onClose, onDirtyChange }: {
+export default function ApplicationEditor({ application, resumeText, onSave, onDelete, onClose, onDirtyChange, docked = false, onBusyChange }: {
+  docked?: boolean;
+  onBusyChange?: (busy: boolean) => void;
   application: LocalApplication | null;
   resumeText: string;
   onSave: (input: LocalApplicationInput) => Promise<void>;
@@ -21,7 +23,7 @@ export default function ApplicationEditor({ application, resumeText, onSave, onD
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const company = useRef<HTMLInputElement>(null);
-  const jobTitle = useRef<HTMLInputElement>(null);
+  const jobTitle = useRef<HTMLTextAreaElement>(null);
   const [closing, setClosing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -45,8 +47,32 @@ export default function ApplicationEditor({ application, resumeText, onSave, onD
   }
 
   useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
+    const panel = dialog.current;
+    if (!panel) return;
+    // Keep the same form (including unsaved fields) when crossing the desktop breakpoint.
+    if (!docked) {
+      panel.showModal();
+      return () => panel.close();
+    }
+
+    panel.show();
+    // Reserve space for the toolbar and any visible backup reminder above the list.
+    const fitPanel = () => {
+      panel.style.setProperty("--panel-top", Math.ceil(panel.getBoundingClientRect().top) + "px");
+    };
+    fitPanel();
+    window.addEventListener("scroll", fitPanel, { passive: true });
+    window.addEventListener("resize", fitPanel);
+    return () => {
+      window.removeEventListener("scroll", fitPanel);
+      window.removeEventListener("resize", fitPanel);
+      panel.close();
+    };
+  }, [docked]);
+
+  useEffect(() => {
+    onBusyChange?.(busy);
+  }, [busy, onBusyChange]);
 
   useEffect(() => {
     onDirtyChange?.(dirty);
@@ -182,16 +208,23 @@ export default function ApplicationEditor({ application, resumeText, onSave, onD
   const submitLabel = busy ? "Saving…" : application ? "Save changes" : status === "Saved" ? "Save for later" : "Save application";
 
   return (
-    <dialog ref={dialog} className="bl-sheet" aria-labelledby="bl-editor-title" onCancel={(event) => {
-      event.preventDefault();
-      if (!busy) requestClose();
-    }}>
+    <dialog ref={dialog} className="bl-sheet" data-docked={docked}
+      onKeyDown={(event) => {
+        if (docked && event.key === "Escape" && !event.defaultPrevented) {
+          event.preventDefault();
+          if (!busy) requestClose();
+        }
+      }}
+      aria-labelledby="bl-editor-title" onCancel={(event) => {
+        event.preventDefault();
+        if (!busy) requestClose();
+      }}>
       <header className="bl-sheet-head">
         <div>
           <h2 id="bl-editor-title">{application ? "Edit application" : "Add application"}</h2>
           {application && <p className="bl-sheet-sub">{application.company} · {application.jobTitle}</p>}
         </div>
-        <button className="bl-icon-button" type="button" aria-label="Close" onClick={requestClose} disabled={busy}><Icon name="x" /></button>
+        <button id="bl-editor-close" className="bl-icon-button" type="button" aria-label="Close" onClick={requestClose} disabled={busy}><Icon name="x" /></button>
       </header>
       <div className="bl-sheet-body">
         {!closing && !busy && !deleting && <GeminiExtract compact={application !== null} onApply={(fields) => {
@@ -210,8 +243,8 @@ export default function ApplicationEditor({ application, resumeText, onSave, onD
             <fieldset className="bl-group">
               <legend>Role</legend>
               <div className="bl-grid">
-                <label className="bl-field"><span className="bl-label-text">Company</span><input ref={company} name="company" required maxLength={256} defaultValue={application?.company} {...invalid("company")} /></label>
-                <label className="bl-field"><span className="bl-label-text">Job title</span><input ref={jobTitle} name="jobTitle" required maxLength={256} defaultValue={application?.jobTitle} {...invalid("jobTitle")} /></label>
+                <label className="bl-field bl-wide"><span className="bl-label-text">Company</span><input ref={company} name="company" required maxLength={256} defaultValue={application?.company} {...invalid("company")} /></label>
+                <label className="bl-field bl-wide"><span className="bl-label-text">Job title</span><textarea rows={2} ref={jobTitle} name="jobTitle" required maxLength={256} defaultValue={application?.jobTitle} {...invalid("jobTitle")} /></label>
                 <label className="bl-field bl-wide"><span className="bl-label-text">Posting URL <span className="bl-optional">optional</span></span><input ref={url} name="url" type="url" maxLength={2048} defaultValue={application?.url} {...invalid("url")} /></label>
               </div>
             </fieldset>

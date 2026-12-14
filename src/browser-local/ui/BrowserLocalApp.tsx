@@ -117,6 +117,8 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
   const [sort, setSort] = useState<SortKey>(initialList.sort);
   const [editor, setEditor] = useState<LocalApplication | null | undefined>(undefined);
   const [editorDirty, setEditorDirty] = useState(false);
+  const [agendaHidden, setAgendaHidden] = useState(false);
+  const [editorBusy, setEditorBusy] = useState(false);
   const [resumeDraft, setResumeDraft] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(() => new Set());
@@ -136,6 +138,23 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
   const wideViewport = useMediaQuery("(min-width: 1100px)");
   const wide = wideViewport && view === "list";
 
+  const docked = wide && !!editor;
+  const showAgenda = wide && !docked && !agendaHidden;
+
+  const canLeaveEditor = useCallback(() => !editorBusy && (
+    !editorDirty || window.confirm("Discard unsaved changes to this application?")
+  ), [editorBusy, editorDirty]);
+
+  function openEditor(next: LocalApplication | null) {
+    if (next && next.id === editor?.id) {
+      document.getElementById("bl-editor-close")?.focus();
+      return;
+    }
+    if (!canLeaveEditor()) return;
+    setEditorDirty(false);
+    setEditor(next);
+  }
+
   const showNotice = useCallback((text: string, options: { sticky?: boolean; action?: NoticeAction; focus?: boolean } = {}) => {
     noticeId.current += 1;
     setNotice({ id: noticeId.current, text, ...options });
@@ -151,12 +170,21 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
 
   useEffect(() => {
     const onHashChange = () => {
-      setSection(sectionFromHash(window.location.hash));
+      const next = sectionFromHash(window.location.hash);
+      if (editor !== undefined && next !== section) {
+        if (!canLeaveEditor()) {
+          window.history.replaceState(window.history.state, "", listStateHash({ status: statusFilter, jobType: jobTypeFilter, sort }));
+          return;
+        }
+        setEditor(undefined);
+        setEditorDirty(false);
+      }
+      setSection(next);
       heading.current?.focus();
     };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
-  }, []);
+  }, [canLeaveEditor, editor, section, statusFilter, jobTypeFilter, sort]);
 
   // Keep status, job type and sort in the URL (never the search text) so a
   // reload or a bookmark restores the same list. replaceState does not fire
@@ -268,6 +296,12 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
   });
 
   function changeView(next: View) {
+    if (view === next) return;
+    if (docked) {
+      if (!canLeaveEditor()) return;
+      setEditor(undefined);
+      setEditorDirty(false);
+    }
     setView(next);
     try {
       window.localStorage.setItem(VIEW_KEY, next);
@@ -397,8 +431,22 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
   }
 
   const agenda = hasAgenda && (
-    <FollowUps applications={applications} onEdit={setEditor} onDone={finishFollowUp} onSnooze={snoozeFollowUp}
+    <FollowUps applications={applications} onEdit={openEditor} onDone={finishFollowUp} onSnooze={snoozeFollowUp}
       busyIds={busyIds} collapsible={!wide} />
+  );
+
+  const editorPanel = editor !== undefined && settings && (
+    <ApplicationEditor key={editor?.id ?? "new"} docked={docked}
+      application={editor} resumeText={settings.resumeText}
+      onSave={saveApplication} onDelete={deleteApplication} onDirtyChange={setEditorDirty}
+      onBusyChange={setEditorBusy}
+      onClose={() => {
+        if (docked && editor && !focusRecordsAfterClose.current) revealId.current = editor.id;
+        setEditor(undefined);
+        setEditorDirty(false);
+        setEditorBusy(false);
+      }}
+    />
   );
 
   const records = (
@@ -452,7 +500,7 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
         </p>
       )}
       {view === "list" && (filtered.length ? (
-        <ApplicationList applications={filtered} onEdit={setEditor} onStatusChange={changeStatus} busyIds={busyIds} />
+        <ApplicationList selectedId={docked ? editor?.id : undefined} applications={filtered} onEdit={openEditor} onStatusChange={changeStatus} busyIds={busyIds} />
       ) : (
         <div className="bl-empty">
           <h2>{applications.length ? "No matching applications" : "No applications yet"}</h2>
@@ -462,9 +510,9 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
           </> : <p>Use Add application to log your first role.</p>}
         </div>
       ))}
-      {view === "board" && <ApplicationBoard applications={filtered} onEdit={setEditor} statuses={statusFilter ? [statusFilter] : statuses}
+      {view === "board" && <ApplicationBoard applications={filtered} onEdit={openEditor} statuses={statusFilter ? [statusFilter] : statuses}
         onStatusChange={changeStatus} busyIds={busyIds} />}
-      {view === "calendar" && <ApplicationCalendar applications={filtered} onEdit={setEditor} onShowList={() => changeView("list")} />}
+      {view === "calendar" && <ApplicationCalendar applications={filtered} onEdit={openEditor} onShowList={() => changeView("list")} />}
     </section>
   );
 
@@ -498,7 +546,15 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
             {section === "Backup" && <p className="bl-summary">Download a copy of your tracker or restore it on another browser.</p>}
           </div>
           {section === "Applications" && settings && !firstRun && (
-            <button className="bl-button bl-primary bl-add" type="button" onClick={() => setEditor(null)}><Icon name="plus" size={16} />Add application</button>
+            <div className="bl-workspace-actions">
+              {wide && hasAgenda && !docked && (
+                <button type="button" className="bl-button" aria-expanded={showAgenda}
+                  onClick={() => setAgendaHidden(!agendaHidden)}>
+                  {agendaHidden ? "Show agenda" : "Hide agenda"}
+                </button>
+              )}
+              <button className="bl-button bl-primary bl-add" type="button" onClick={() => openEditor(null)}><Icon name="plus" size={16} />Add application</button>
+            </div>
           )}
         </div>
         {loadError || (slowLoad && !settings) ? (
@@ -531,20 +587,22 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
                   <li>Check your follow-ups here each day.</li>
                 </ol>
                 <div className="bl-actions">
-                  <button type="button" className="bl-button bl-primary" onClick={() => setEditor(null)}>Add your first application</button>
+                  <button type="button" className="bl-button bl-primary" onClick={() => openEditor(null)}>Add your first application</button>
                   <a className="bl-button" href="#backup">Import or restore data</a>
                 </div>
               </section>
             ) : (
               <>
                 {showNudge && <BackupNudge lastBackupAt={lastBackupAt} onSnooze={() => setSnoozedUntil(snoozeBackupNudge().toISOString())} />}
-                <div className="bl-workspace" data-agenda={hasAgenda} data-wide={wide}>
+                <div className="bl-workspace" data-agenda={hasAgenda && showAgenda} data-wide={wide} data-editing={docked}>
                   {!wide && agenda}
                   {records}
-                  {wide && hasAgenda && <aside className="bl-agenda-wrap">{agenda}</aside>}
+                  {showAgenda && hasAgenda && <aside className="bl-agenda-wrap">{agenda}</aside>}
+                  {editorPanel}
                 </div>
               </>
             ))}
+            {firstRun && editorPanel}
             {section === "Résumé" && <ResumePanel settings={settings} draft={resumeDraft} onDraftChange={setResumeDraft} onSave={async (resumeText) => {
               const next = { ...settings, resumeText };
               await storage.saveSettings(next, settings);
@@ -570,11 +628,7 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
                 showNotice(message, { sticky: true });
               }} />
             </div>}
-            {editor !== undefined && <ApplicationEditor
-              application={editor} resumeText={settings.resumeText}
-              onSave={saveApplication} onDelete={deleteApplication} onDirtyChange={setEditorDirty}
-              onClose={() => { setEditor(undefined); setEditorDirty(false); }}
-            />}
+
           </>
         )}
         <footer className="bl-footer">Data stays in this browser profile. Clearing site data removes your tracker, so keep a backup.</footer>
