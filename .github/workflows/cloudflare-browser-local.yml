@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "browser-local/**"
+      - "!browser-local/README.md"
       - "src/browser-local/**"
       - "src/lib/application-calendar.ts"
       - "src/lib/keyword-matcher.ts"
