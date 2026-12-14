@@ -75,7 +75,9 @@ Only when the UI visibly changes. These PNGs are deterministic (modulo font anti
 
 ## Browser edition
 
-`browser-edition-applications.png`, used by the
-[browser edition guide](../../browser-local/README.md), is captured separately
-from the browser edition's Vite dev server with fictional records and the page
-clock fixed at 2026-12-08. It contains no personal data.
+The [main README](../../README.md) and [browser edition guide](../../browser-local/README.md) use two desktop captures from the browser edition’s local Vite server. Both use the same eight fictional records in a fresh browser profile, with the clock fixed at December 14, 2026 in New York. The viewport is 1440 × 940 CSS pixels at 2× scale.
+
+- `browser-edition-applications.png` shows **List** with **Up next** open.
+- `browser-edition-editor.png` shows the same list after selecting Northstar.
+
+Capture these separately from the server screenshots. Use only synthetic records and block requests outside the local origin.
