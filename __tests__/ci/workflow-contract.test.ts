@@ -201,6 +201,10 @@ describe("deployment verification contract", () => {
         run: "npx playwright install --with-deps --only-shell chromium",
       },
       {
+        name: "Verify browser workspace in Chromium",
+        run: "npm --prefix browser-local ci\nnpm run test:browser:workspace\n",
+      },
+      {
         name: "Enforce dependency audit policy",
         run: "npm run check:audit",
       },

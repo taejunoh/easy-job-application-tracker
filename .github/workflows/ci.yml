@@ -66,6 +66,11 @@ jobs:
       - name: Install Playwright headless shell
         run: npx playwright install --with-deps --only-shell chromium
 
+      - name: Verify browser workspace in Chromium
+        run: |
+          npm --prefix browser-local ci
+          npm run test:browser:workspace
+
       - name: Enforce dependency audit policy
         run: npm run check:audit
 
