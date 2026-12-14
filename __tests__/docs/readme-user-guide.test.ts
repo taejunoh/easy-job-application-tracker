@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 const root = join(__dirname, "../..");
 
@@ -106,6 +106,44 @@ function readRequiredTopLevelFunction(source: string, functionName: string) {
 }
 
 describe("task-first README user guide", () => {
+  const browserScreenshots = [
+    "browser-edition-applications.png",
+    "browser-edition-editor.png",
+  ];
+
+  test.each([
+    {
+      guide: "README.md",
+      prefix: "docs/screenshots/",
+      required: [...browserScreenshots, "02-applications-workspace.png"],
+    },
+    {
+      guide: "browser-local/README.md",
+      prefix: "../docs/screenshots/",
+      required: browserScreenshots,
+    },
+  ])("$guide embeds the expected screenshots and resolves every image", ({
+    guide,
+    prefix,
+    required,
+  }) => {
+    const markdown = readFileSync(join(root, guide), "utf8");
+    const images = Array.from(
+      markdown.matchAll(/!\[([^\]\n]*)\]\(([^)\n]*)\)/gu),
+      ([, alt, path]) => ({ alt, path }),
+    );
+
+    expect(images.map(({ path }) => path)).toEqual(
+      expect.arrayContaining(required.map((name) => prefix + name)),
+    );
+    for (const { alt, path } of images) {
+      expect(alt.trim()).not.toBe("");
+      expect(path.startsWith(prefix)).toBe(true);
+      expect(path.slice(prefix.length)).toMatch(/^[a-zA-Z0-9_-]+[.]png$/u);
+      expect(readFileSync(join(root, dirname(guide), path)).length).toBeGreaterThan(0);
+    }
+  });
+
   test("provides reproducible privacy-safe setup visuals", () => {
     const scripts = (JSON.parse(
       readFileSync(join(root, "package.json"), "utf8"),

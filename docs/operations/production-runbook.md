@@ -96,6 +96,9 @@ Never point Preview at the Production database.
 
 Before merging:
 
+- [ ] For UI changes, follow the [design workflow](design-workflow.md). Verify the selected design and existing actions on desktop and narrow screens.
+- [ ] In the same PR, update affected instructions, labels, screenshots and alt text in the [main README](../../README.md) and [browser guide](../../browser-local/README.md). Review both rendered guides with fictional data and explain unchanged items.
+
 - [ ] Confirm the PR checks passed for the exact head commit. If a check fails, report the failed check and its impact. Hold the merge unless the release owner explicitly approves the named exception and repository rules permit it.
 - [ ] Tell the release owner that merging to `main` starts a Vercel Production deployment. Check the [Cloudflare workflow's path filters](../../.github/workflows/cloudflare-browser-local.yml) and say whether the merge will also publish the browser edition. Obtain merge approval for the expected deployments.
 
