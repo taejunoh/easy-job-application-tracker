@@ -4,6 +4,7 @@ Track applications, interviews and follow-ups in your browser. No account or ins
 
 <p>
   <a href="https://easy-job-application-tracker.pages.dev/"><img src="docs/buttons/open.svg" alt="Open JobTracker"></a>
+  <a href="https://easy-job-application-tracker.pages.dev/?demo=1"><img src="docs/buttons/demo.svg" alt="Try demo"></a>
   <a href="browser-local/README.md"><img src="docs/buttons/guide.svg" alt="User guide"></a>
   <a href="https://github.com/sponsors/taejunoh"><img src="docs/buttons/sponsor.svg" alt="Sponsor"></a>
 </p>
@@ -15,6 +16,8 @@ Your records stay in this browser profile. Download a JSON backup from **Backup*
 [CSV template](docs/templates/applications.csv) · [Privacy](docs/privacy.md) · [Report a bug](https://github.com/taejunoh/easy-job-application-tracker/issues/new?template=bug.yml) · [Request a feature](https://github.com/taejunoh/easy-job-application-tracker/issues/new?template=feature.yml) · [Contribute](CONTRIBUTING.md)
 
 ## Browser edition
+
+[Try the demo](https://easy-job-application-tracker.pages.dev/?demo=1) with eight fictional applications. Switch between **List**, **Board** and **Calendar**, then edit a role. **Reset demo** restores the examples. **Exit demo** returns to your own tracker.
 
 Choose **Add your first application**, enter the company and job title, then select **Save for later** or **Mark as applied**. Add a **Next step** and **Next step date** to put a follow-up on your calendar.
 

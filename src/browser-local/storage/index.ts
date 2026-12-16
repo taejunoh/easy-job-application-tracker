@@ -211,7 +211,7 @@ function finishBackupSizedWrite<T>(context: TransactionContext<T>, result: T): v
   });
 }
 
-function assertUniqueUrl(records: LocalApplication[], application: LocalApplication): void {
+export function assertUniqueUrl(records: LocalApplication[], application: LocalApplication): void {
   if (!application.url) return;
   const canonicalUrl = normalizeJobUrl(application.url);
   if (records.some((record) => record.id !== application.id && record.url && normalizeJobUrl(record.url) === canonicalUrl)) {
@@ -219,7 +219,7 @@ function assertUniqueUrl(records: LocalApplication[], application: LocalApplicat
   }
 }
 
-function nextTimestamp(previous: string): string {
+export function nextTimestamp(previous: string): string {
   return new Date(Math.max(Date.now(), new Date(previous).valueOf() + 1)).toISOString();
 }
 

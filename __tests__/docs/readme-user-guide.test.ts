@@ -111,6 +111,7 @@ describe("task-first README user guide", () => {
     for (const [button, destination] of Object.entries({
       open: "https://easy-job-application-tracker.pages.dev/",
       guide: "browser-local/README.md",
+      demo: "https://easy-job-application-tracker.pages.dev/?demo=1",
       sponsor: "https://github.com/sponsors/taejunoh",
     })) {
       const image = `docs/buttons/${button}.svg`;
@@ -141,7 +142,7 @@ describe("task-first README user guide", () => {
     {
       guide: "browser-local/README.md",
       prefix: "../docs/screenshots/",
-      required: browserScreenshots,
+      required: [...browserScreenshots, "browser-edition-demo.png"],
     },
   ])("$guide embeds the expected screenshots and resolves every image", ({
     guide,

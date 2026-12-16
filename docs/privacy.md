@@ -4,6 +4,8 @@
 
 The [browser app](../browser-local/README.md) stores applications and résumé text in IndexedDB in your current browser profile. The storage belongs to the site's origin (protocol, hostname and port). Other pages on that origin can access the same storage. Use a trusted host and a private browser profile.
 
+[Demo mode](../browser-local/README.md#try-the-demo) keeps fictional applications and edits in memory. Reload or exit to discard edits. It does not open the regular tracker database or offer imports, backups or AI requests.
+
 Before switching browsers or clearing site data, download a JSON backup. Restoring it replaces the current records and résumé after confirmation. CSV exports include application data and omit résumé text. Keep both files private. Clearing site data leaves downloaded files on disk.
 
 **Optional Gemini extraction** sends the posting text you paste to Google when you request extraction. The app does not add your saved résumé, notes or other applications to the request. It uses your key in the browser and leaves it out of persistent storage and backups. If you copy a prompt to another service, that service receives whatever you paste there.

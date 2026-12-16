@@ -4,6 +4,8 @@ import {
   DuplicateJobUrlError, LOCAL_JOB_TYPES, LOCAL_STATUSES, LocalBackupCapacityError, LocalDataChangedError,
   type createLocalTrackerStorage, type DeletedApplication, type LocalApplication, type LocalApplicationInput, type LocalSettings,
 } from "../storage";
+import type { createDemoStorage } from "../storage/demo";
+import { EMPTY_SETTINGS } from "../storage/schema";
 import ApplicationEditor from "./ApplicationEditor";
 import { BackupNudge, PrivacyLink } from "./BackupStatus";
 import CsvPanel from "./CsvPanel";
@@ -102,16 +104,17 @@ function restoreError(failure: unknown): { text: string; retry: boolean } {
   return { text: "Could not restore. Try again.", retry: true };
 }
 
-export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }) {
+export default function BrowserLocalApp({ storage }: { storage: TrackerStorage | ReturnType<typeof createDemoStorage> }) {
+  const demo = "demo" in storage;
   const [applications, setApplications] = useState<LocalApplication[]>([]);
   const [settings, setSettings] = useState<LocalSettings | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [slowLoad, setSlowLoad] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
-  const [section, setSection] = useState<Section>(() => sectionFromHash(window.location.hash));
-  const [view, setView] = useState<View>(readStoredView);
+  const [section, setSection] = useState<Section>(() => demo ? "Applications" : sectionFromHash(window.location.hash));
+  const [view, setView] = useState<View>(demo ? "list" : readStoredView);
   const [search, setSearch] = useState("");
-  const [initialList] = useState(() => readListState(window.location.hash));
+  const [initialList] = useState(() => readListState(demo ? "" : window.location.hash));
   const [statusFilter, setStatusFilter] = useState(initialList.status);
   const [jobTypeFilter, setJobTypeFilter] = useState(initialList.jobType);
   const [sort, setSort] = useState<SortKey>(initialList.sort);
@@ -122,8 +125,8 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
   const [resumeDraft, setResumeDraft] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(() => new Set());
-  const [lastBackupAt, setLastBackupState] = useState(getLastBackupAt);
-  const [snoozedUntil, setSnoozedUntil] = useState(getBackupNudgeSnoozedUntil);
+  const [lastBackupAt, setLastBackupState] = useState(demo ? null : getLastBackupAt);
+  const [snoozedUntil, setSnoozedUntil] = useState(demo ? null : getBackupNudgeSnoozedUntil);
   const noticeId = useRef(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const focusRecordsAfterClose = useRef(false);
@@ -163,12 +166,13 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
 
   /** Ask for durable storage once, after the first successful write of the session. */
   function keepStorageAfterFirstSave() {
-    if (persistRequested.current) return;
+    if (demo || persistRequested.current) return;
     persistRequested.current = true;
     void requestPersistentStorage();
   }
 
   useEffect(() => {
+    if (demo) return;
     const onHashChange = () => {
       const next = sectionFromHash(window.location.hash);
       if (editor !== undefined && next !== section) {
@@ -184,20 +188,20 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
     };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
-  }, [canLeaveEditor, editor, section, statusFilter, jobTypeFilter, sort]);
+  }, [demo, canLeaveEditor, editor, section, statusFilter, jobTypeFilter, sort]);
 
   // Keep status, job type and sort in the URL (never the search text) so a
   // reload or a bookmark restores the same list. replaceState does not fire
   // hashchange, so this never moves focus or adds history entries.
   useEffect(() => {
-    if (section !== "Applications") return;
+    if (demo || section !== "Applications") return;
     const next = listStateHash({ status: statusFilter, jobType: jobTypeFilter, sort });
     if (window.location.hash !== next) window.history.replaceState(window.history.state, "", next);
-  }, [section, statusFilter, jobTypeFilter, sort]);
+  }, [demo, section, statusFilter, jobTypeFilter, sort]);
 
   useEffect(() => {
-    document.title = `${section} · JobTracker`;
-  }, [section]);
+    document.title = `${demo ? "Demo" : section} · JobTracker`;
+  }, [demo, section]);
 
   const unsaved = resumeDraft !== null || editorDirty;
   useEffect(() => {
@@ -212,7 +216,7 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([storage.listApplications(), storage.getSettings()]).then(([records, savedSettings]) => {
+    Promise.all([storage.listApplications(), demo ? EMPTY_SETTINGS : storage.getSettings()]).then(([records, savedSettings]) => {
       if (cancelled) return;
       setApplications(records);
       setSettings(savedSettings);
@@ -222,7 +226,7 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
       if (!cancelled) setLoadError(true);
     });
     return () => { cancelled = true; };
-  }, [storage, loadAttempt]);
+  }, [demo, storage, loadAttempt]);
 
   useEffect(() => {
     if (settings || loadError) return;
@@ -288,8 +292,8 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
   const overdue = followUps[0].applications.length;
   const hasAgenda = followUps.some((group) => group.applications.length > 0);
   const appliedCount = applications.filter(({ status }) => status !== "Saved").length;
-  const firstRun = settings !== null && applications.length === 0;
-  const showNudge = section === "Applications" && !firstRun && shouldShowBackupNudge({
+  const firstRun = !demo && settings !== null && applications.length === 0;
+  const showNudge = !demo && section === "Applications" && !firstRun && shouldShowBackupNudge({
     applicationUpdates: applications.map(({ updatedAt }) => updatedAt),
     lastBackupAt,
     snoozedUntil,
@@ -303,6 +307,7 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
       setEditorDirty(false);
     }
     setView(next);
+    if (demo) return;
     try {
       window.localStorage.setItem(VIEW_KEY, next);
     } catch {
@@ -436,7 +441,7 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
   );
 
   const editorPanel = editor !== undefined && settings && (
-    <ApplicationEditor key={editor?.id ?? "new"} docked={docked}
+    <ApplicationEditor key={editor?.id ?? "new"} docked={docked} demo={demo}
       application={editor} resumeText={settings.resumeText}
       onSave={saveApplication} onDelete={deleteApplication} onDirtyChange={setEditorDirty}
       onBusyChange={setEditorBusy}
@@ -517,22 +522,31 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
   );
 
   return (
-    <div className="bl-app">
+    <div className="bl-app" data-demo={demo || undefined}>
       <header className="bl-top">
         <div className="bl-top-inner">
           <div className="bl-brand"><span className="bl-brand-icon" aria-hidden="true">J/</span>JobTracker</div>
-          <nav className="bl-nav" aria-label="Main">
-            {NAV.map(({ section: item, href }) => (
-              <a key={item} href={href} aria-current={section === item ? "page" : undefined}>{item}</a>
-            ))}
-          </nav>
-          <PrivacyLink lastBackupAt={lastBackupAt} hasApplications={applications.length > 0} />
+          {demo ? <>
+            <strong className="bl-demo-badge">Demo mode</strong>
+            <div className="bl-actions bl-demo-actions">
+              <button className="bl-button" type="button" onClick={() => window.location.reload()}>Reset demo</button>
+              <a className="bl-button bl-primary" href={window.location.pathname}>Exit demo</a>
+            </div>
+          </> : <>
+            <nav className="bl-nav" aria-label="Main">
+              {NAV.map(({ section: item, href }) => (
+                <a key={item} href={href} aria-current={section === item ? "page" : undefined}>{item}</a>
+              ))}
+            </nav>
+            <PrivacyLink lastBackupAt={lastBackupAt} hasApplications={applications.length > 0} />
+          </>}
         </div>
       </header>
       <main className="bl-main">
         <div className="bl-page-head">
           <div>
             <h1 ref={heading} tabIndex={-1}>{section}</h1>
+            {demo && <p className="bl-demo-hint">Try changing a status or editing a sample role. Changes disappear when you reload or exit.</p>}
             {section === "Applications" && !settings && !loadError && <p className="bl-summary" aria-hidden="true">&nbsp;</p>}
             {section === "Applications" && settings && (applications.length ? (
               <p className="bl-summary">
@@ -588,6 +602,7 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
                 </ol>
                 <div className="bl-actions">
                   <button type="button" className="bl-button bl-primary" onClick={() => openEditor(null)}>Add your first application</button>
+                  <a className="bl-button" href="?demo=1">Try demo</a>
                   <a className="bl-button" href="#backup">Import or restore data</a>
                 </div>
               </section>
@@ -603,7 +618,7 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
               </>
             ))}
             {firstRun && editorPanel}
-            {section === "Résumé" && <ResumePanel settings={settings} draft={resumeDraft} onDraftChange={setResumeDraft} onSave={async (resumeText) => {
+            {!demo && section === "Résumé" && <ResumePanel settings={settings} draft={resumeDraft} onDraftChange={setResumeDraft} onSave={async (resumeText) => {
               const next = { ...settings, resumeText };
               await storage.saveSettings(next, settings);
               setSettings(next);
@@ -611,7 +626,7 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
               keepStorageAfterFirstSave();
               showNotice("Résumé saved in this browser.");
             }} />}
-            {section === "Backup" && <div className="bl-backup-grid"><BackupPanel storage={storage} onBackedUp={markBackedUp} onRestore={() => {
+            {!demo && section === "Backup" && <div className="bl-backup-grid"><BackupPanel storage={storage} onBackedUp={markBackedUp} onRestore={() => {
               setStatusFilter("");
               setJobTypeFilter("");
               setSearch("");
@@ -631,7 +646,7 @@ export default function BrowserLocalApp({ storage }: { storage: TrackerStorage }
 
           </>
         )}
-        <footer className="bl-footer">Data stays in this browser profile. Clearing site data removes your tracker, so keep a backup.</footer>
+        {!demo && <footer className="bl-footer">Data stays in this browser profile. Clearing site data removes your tracker, so keep a backup.</footer>}
       </main>
       <div className="bl-toast-region" role="status" aria-live="polite">
         {notice && <Toast key={notice.id} notice={notice} onDismiss={dismissNotice} />}

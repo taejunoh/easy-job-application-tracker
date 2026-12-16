@@ -11,7 +11,8 @@ function withScheme(url: string): string {
   return !url.includes("://") && !/\s/.test(url) && url.includes(".") ? `https://${url}` : url;
 }
 
-export default function ApplicationEditor({ application, resumeText, onSave, onDelete, onClose, onDirtyChange, docked = false, onBusyChange }: {
+export default function ApplicationEditor({ application, resumeText, onSave, onDelete, onClose, onDirtyChange, docked = false, onBusyChange, demo = false }: {
+  demo?: boolean;
   docked?: boolean;
   onBusyChange?: (busy: boolean) => void;
   application: LocalApplication | null;
@@ -222,18 +223,19 @@ export default function ApplicationEditor({ application, resumeText, onSave, onD
       <header className="bl-sheet-head">
         <div>
           <h2 id="bl-editor-title">{application ? "Edit application" : "Add application"}</h2>
+          {demo && <p className="bl-sheet-sub">Demo only · Changes are temporary.</p>}
           {application && <p className="bl-sheet-sub">{application.company} · {application.jobTitle}</p>}
         </div>
         <button id="bl-editor-close" className="bl-icon-button" type="button" aria-label="Close" onClick={requestClose} disabled={busy}><Icon name="x" /></button>
       </header>
       <div className="bl-sheet-body">
-        {!closing && !busy && !deleting && <GeminiExtract compact={application !== null} onApply={(fields) => {
+        {!demo && !closing && !busy && !deleting && <GeminiExtract compact={application !== null} onApply={(fields) => {
           if (company.current && fields.company) company.current.value = fields.company;
           if (jobTitle.current && fields.jobTitle) jobTitle.current.value = fields.jobTitle;
           (fields.company ? company.current : jobTitle.current)?.focus();
           setDirty(true);
         }} />}
-        <form className="bl-sheet-form" noValidate onSubmit={submit}
+        <form className="bl-sheet-form" autoComplete={demo ? "off" : undefined} noValidate onSubmit={submit}
           onInput={(event) => {
             setDirty(true);
             if (errorField && (event.target as HTMLInputElement).name === errorField) setErrorField(null);
@@ -285,7 +287,7 @@ export default function ApplicationEditor({ application, resumeText, onSave, onD
                   setMatch(null);
                 }} />
               </label>
-              <div className="bl-keyword-check">
+              {!demo && <div className="bl-keyword-check">
                 <button className="bl-button bl-small" type="button" disabled={!description.trim() || !resumeText.trim()}
                   onClick={() => setMatch(analyzeKeywordMatch(description, resumeText))}>Check résumé keywords</button>
                 {!resumeText.trim() && <p className="bl-muted">Save your résumé text in the Résumé tab to check keywords.</p>}
@@ -303,7 +305,7 @@ export default function ApplicationEditor({ application, resumeText, onSave, onD
                     </> : <p>No known skill keywords found in this job description.</p>}
                   </div>
                 )}
-              </div>
+              </div>}
               <label className="bl-field"><span className="bl-label-text">Notes</span><textarea name="notes" rows={4} maxLength={20_000} defaultValue={application?.notes ?? ""} /></label>
             </div>
           </fieldset>

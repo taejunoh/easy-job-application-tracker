@@ -8,6 +8,14 @@ JobTracker is a browser-only job application tracker. Enter applications manuall
 
 *The screenshots in this guide use fictional applications.*
 
+## Try the demo
+
+Choose **Try demo** on the empty tracker or [open the demo directly](https://easy-job-application-tracker.pages.dev/?demo=1). Open a role, change its status and try a follow-up date. **Reset demo** reloads the eight fictional records. **Exit demo** opens your regular tracker.
+
+Demo edits live in memory and disappear on reload or exit. The demo has no access to your saved tracker, résumé, backups or AI extraction. Use fictional details while exploring.
+
+![Demo mode with eight sample applications, follow-ups and controls to reset or exit](../docs/screenshots/browser-edition-demo.png)
+
 ## Track applications
 
 Choose **Add your first application** or **Add application**. Enter a company and job title. Choose **Save for later** to keep a posting or **Mark as applied** if you have already submitted your application.
