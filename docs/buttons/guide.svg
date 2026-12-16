@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="126" height="38" viewBox="0 0 126 38" role="img" aria-label="User guide">
+  <rect x=".5" y=".5" width="125" height="37" rx="7" fill="#f6f8fc" stroke="#cdd6e3"/>
+  <path transform="translate(13 9)" d="M10 5Q6 2 1 4v13q5-2 9 1 4-3 9-1V4q-5-2-9 1v13" fill="none" stroke="#213456" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="40" y="24" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="14" fill="#213456">User guide</text>
+</svg>

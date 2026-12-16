@@ -1,8 +1,18 @@
-# JobTracker
+# <img src="browser-local/static/icon.svg" width="30" alt=""> JobTracker
 
-JobTracker helps you save job applications, track their status, and plan follow-ups.
+Track applications, interviews and follow-ups in your browser. No account or installation required.
 
-**[Open the public browser app](https://easy-job-application-tracker.pages.dev/)** to get started without an account, Git, or Docker. Your records stay in this browser profile. Download a JSON backup from **Backup** before clearing site data or switching browsers.
+<p>
+  <a href="https://easy-job-application-tracker.pages.dev/"><img src="docs/buttons/open.svg" alt="Open JobTracker"></a>
+  <a href="browser-local/README.md"><img src="docs/buttons/guide.svg" alt="User guide"></a>
+  <a href="https://github.com/sponsors/taejunoh"><img src="docs/buttons/sponsor.svg" alt="Sponsor"></a>
+</p>
+
+[<img src="https://github.com/taejunoh/easy-job-application-tracker/actions/workflows/ci.yml/badge.svg?branch=main" alt="Main CI status">](https://github.com/taejunoh/easy-job-application-tracker/actions/workflows/ci.yml) · [`MIT license`](LICENSE) · [`Local-first`](docs/privacy.md) · [`Self-hosting`](#server-edition)
+
+Your records stay in this browser profile. Download a JSON backup from **Backup** before clearing site data or switching browsers.
+
+[CSV template](docs/templates/applications.csv) · [Privacy](docs/privacy.md) · [Report a bug](https://github.com/taejunoh/easy-job-application-tracker/issues/new?template=bug.yml) · [Request a feature](https://github.com/taejunoh/easy-job-application-tracker/issues/new?template=feature.yml) · [Contribute](CONTRIBUTING.md)
 
 ## Browser edition
 

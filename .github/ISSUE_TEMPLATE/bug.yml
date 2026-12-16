@@ -1,0 +1,39 @@
+name: Report a bug
+description: Describe a problem you can reproduce with fictional data.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Use fictional examples and redact screenshots and error messages.
+        Omit personal details, private URLs, credentials, cookies and pairing codes.
+        Never attach real applications, résumés, exports, settings or raw logs.
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Which edition does this concern?
+      options:
+        - Browser app
+        - Self-hosted server
+        - Chrome extension
+        - Multiple editions or unsure
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      description: List the steps, starting with the view you opened.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened?
+      description: Compare the expected and actual results. Include only redacted error text.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser, operating system and app version
+      description: Include versions if known. Omit device names and hostnames.
