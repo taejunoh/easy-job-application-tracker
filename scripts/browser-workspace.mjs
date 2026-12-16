@@ -56,6 +56,10 @@ async function capture(page) {
   await page.getByRole("button", { name: "Save changes" }).waitFor();
   await page.mouse.move(5, 5);
   await save("editor");
+  await page.goto(new URL("/?demo=1", page.url()).href);
+  await page.locator(".bl-record-link").first().waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  await save("demo");
 }
 
 async function checkLayout(page, count) {
@@ -117,6 +121,45 @@ async function checkDraft(page) {
   await page.locator(".bl-record-link").getByText("Unsaved design lead").waitFor();
 }
 
+async function checkDemo(page, origin) {
+  const sample = page.locator(".bl-record-link").filter({ hasText: "Juniper Harbor" });
+  const button = name => page.getByRole("button", { name, exact: true });
+  const trackerSnapshot = () => page.evaluate(async source => {
+    const { createLocalTrackerStorage } = await import(`/@fs/${source}storage/index.ts`);
+    const storage = createLocalTrackerStorage();
+    return {
+      records: await storage.listApplications(),
+      settings: await storage.getSettings(),
+      preferences: { ...localStorage },
+    };
+  }, source);
+  const before = await trackerSnapshot();
+  await page.goto(origin + "/?demo=1#backup");
+  await sample.waitFor();
+  assert.equal(await page.locator(".bl-record-link").count(), 8);
+  assert.equal(await page.getByRole("link", { name: "Backup" }).count(), 0);
+  await button("Board").click();
+  await page.locator(".bl-board").waitFor();
+  await button("Calendar").click();
+  await page.locator(".bl-calendar").waitFor();
+  await button("List").click();
+  const status = page.getByLabel("Status for Juniper Harbor, Product Designer");
+  await status.selectOption("Interview");
+  await page.locator('tr[data-status="Interview"]').filter({ has: sample }).waitFor();
+  await sample.click();
+  const title = page.getByRole("textbox", { name: "Job title" });
+  await title.fill("Only in demo");
+  await button("Save changes").click();
+  await sample.getByText("Only in demo").waitFor();
+  await button("Reset demo").click();
+  await sample.getByText("Product Designer", { exact: true }).waitFor();
+  assert.equal(await status.inputValue(), "Applied");
+  await page.getByRole("link", { name: "Exit demo" }).click();
+  await page.locator(".bl-record-link").getByText("Unsaved design lead").waitFor();
+  assert.equal(await page.locator(".bl-record-link").count(), 1);
+  assert.deepEqual(await trackerSnapshot(), before);
+}
+
 const screenshots = process.argv.includes("--screenshots");
 const server = await createServer({ root, server: { host: "127.0.0.1", port: 0, hmr: false } });
 let browser;
@@ -140,7 +183,10 @@ try {
     if (screenshots) await capture(page);
     else {
       await checkLayout(page, count);
-      if (count === 1) await checkDraft(page);
+      if (count === 1) {
+        await checkDraft(page);
+        await checkDemo(page, origin);
+      }
     }
     await context.close();
   }

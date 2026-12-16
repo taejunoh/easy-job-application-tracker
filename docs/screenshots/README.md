@@ -75,16 +75,17 @@ Only when the UI visibly changes. These PNGs are deterministic (modulo font anti
 
 ## Browser edition
 
-The [main README](../../README.md) and [browser edition guide](../../browser-local/README.md) use two desktop captures from the browser edition’s local Vite server. Both use the same eight fictional records in a fresh browser profile, with the clock fixed at December 14, 2026 in New York. The viewport is 1440 × 940 CSS pixels at 2× scale.
+The [main README](../../README.md) and [browser edition guide](../../browser-local/README.md) use desktop captures from the browser edition’s local Vite server. The list and editor use the same eight fictional records in a fresh browser profile, with the clock fixed at December 14, 2026 in New York. The viewport is 1440 × 940 CSS pixels at 2× scale.
 
 - `browser-edition-applications.png` shows **List** with **Up next** open.
 - `browser-edition-editor.png` shows the same list after selecting Northstar.
+- `browser-edition-demo.png` shows the browser guide’s temporary demo workspace with its own eight sample roles.
 
 Capture these separately from the server screenshots. Use only synthetic records and block requests outside the local origin.
 
 From the repository root, run `npm ci`, `npm --prefix browser-local ci` and `npx playwright install --only-shell chromium` once for a fresh checkout.
 
-- `npm run test:browser:workspace` checks the empty state, 1 and 153 fictional records, long labels, agenda, search, keyboard focus, resizing and saving at widths from 390 to 1440 pixels. CI runs this check without writing images.
-- `npm run screenshots:browser` replaces just the two browser PNGs above. Append `-- --chrome` to use an installed Google Chrome instead of bundled Chromium. Review both images before committing. Font rendering may differ across systems.
+- `npm run test:browser:workspace` checks the empty state, 1 and 153 fictional records, long labels, agenda, search, keyboard focus, resizing and saving at widths from 390 to 1440 pixels. It also edits a demo role, resets the demo and checks that the regular tracker is unchanged. CI runs this check without writing images.
+- `npm run screenshots:browser` replaces the three browser PNGs above. Append `-- --chrome` to use an installed Google Chrome instead of bundled Chromium. Review all three images before committing. Font rendering may differ across systems.
 
 Both commands start and stop their own loopback Vite server, isolate browser storage, and block external requests. No server setup or credentials are needed.

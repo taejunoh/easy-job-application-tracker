@@ -98,6 +98,9 @@ button:enabled, select:enabled { cursor: pointer; }
   color: #fff;
   font: 600 12px/1 "SFMono-Regular", Menlo, Consolas, monospace;
 }
+.bl-demo-badge { padding: 4px 10px; border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--accent); font-size: 14px; }
+.bl-demo-actions { margin-left: auto; }
+.bl-demo-hint { margin-top: 8px; color: var(--ink-2); }
 .bl-nav { display: flex; gap: 20px; height: 100%; }
 .bl-nav a {
   display: inline-flex;
@@ -154,8 +157,8 @@ button:enabled, select:enabled { cursor: pointer; }
 .bl-app a.bl-button { color: var(--ink); }
 .bl-button:hover:enabled, a.bl-button:hover { background: var(--sunk); }
 .bl-button:active:enabled { transform: translateY(1px); }
-.bl-app .bl-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-.bl-app .bl-primary:hover:enabled { background: var(--accent-hover); border-color: var(--accent-hover); }
+.bl-app .bl-primary, .bl-app a.bl-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.bl-app .bl-primary:hover:enabled, .bl-app a.bl-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 .bl-app .bl-danger { color: var(--danger); border-color: var(--danger-line); background: var(--surface); }
 .bl-app .bl-danger:hover:enabled { background: var(--danger-soft); }
 .bl-app .bl-danger-solid { background: var(--danger); border-color: var(--danger); color: #fff; }
@@ -695,6 +698,9 @@ button:enabled, select:enabled { cursor: pointer; }
   .bl-privacy[data-backup] .bl-privacy-backup::before { content: none; }
   .bl-top-inner { flex-wrap: wrap; gap: 0 12px; padding: 0 16px; }
   .bl-brand { height: 48px; }
+  .bl-demo-badge { margin-left: auto; }
+  .bl-demo-actions { width: 100%; padding-bottom: 8px; }
+  .bl-demo-actions .bl-button { flex: 1; }
   .bl-privacy { height: 48px; font-size: 12px; }
   .bl-nav { order: 3; flex: 1 0 100%; gap: 0; height: 44px; }
   .bl-nav a { flex: 1; justify-content: center; height: 44px; }
@@ -732,6 +738,9 @@ button:enabled, select:enabled { cursor: pointer; }
   .bl-app :is(.bl-job-type, .bl-sort) select { width: 100%; min-width: 0; }
   .bl-view-switch { margin-left: 0; }
   .bl-view-switch button { padding: 0 9px; }
+  .bl-app[data-demo] :is(.bl-job-type, .bl-sort) { flex-basis: 140px; }
+  .bl-app[data-demo] .bl-view-switch { flex: 1 1 100%; }
+  .bl-app[data-demo] .bl-view-switch button { flex: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
