@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { after, test } from "node:test";
 import { IDBFactory } from "fake-indexeddb";
 import { createServer } from "vite";
@@ -7,6 +8,22 @@ const vite = await createServer({ configFile: false, server: { middlewareMode: t
 const { parseCsv, suggestMapping, previewCsv, exportCsv, normalizeCsvDate, normalizeCsvStatus } = await vite.ssrLoadModule("../src/browser-local/csv.ts");
 const { createLocalTrackerStorage } = await vite.ssrLoadModule("../src/browser-local/storage/index.ts");
 after(() => vite.close());
+
+test("imports the published CSV template with automatic column mapping", async () => {
+  const file = new URL("../../docs/templates/applications.csv", import.meta.url);
+  const rows = parseCsv(await readFile(file, "utf8"));
+  const preview = previewCsv(rows, suggestMapping(rows[0]), []);
+  assert.deepEqual(preview.rejected, []);
+  Object.defineProperty(globalThis, "indexedDB", { configurable: true, value: new IDBFactory() });
+  const storage = createLocalTrackerStorage();
+  assert.equal(await storage.importApplications(preview.entries), 1);
+  const [job] = await storage.listApplications();
+  assert.equal(job.company, "Example Studio");
+  assert.equal(job.jobTitle, "Product Designer");
+  assert.equal(job.status, "Applied");
+  assert.equal(job.appliedDate, "2026-03-12T00:00:00.000Z");
+  assert.equal(job.url, "https://example.com/jobs/designer");
+});
 
 test("previews a mapped spreadsheet, preserving quoted text and reporting skipped records", () => {
   const rows = parseCsv('\uFEFFRole,Employer,Link,Notes\r\nEngineer,Acme,https://example.com/1,"Hello, ""there""\nAgain"\r\nEngineer,Acme,https://example.com/1/\r\n,Acme,\r\nDesigner,Studio,https://user:pass@example.test/');

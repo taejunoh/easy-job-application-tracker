@@ -89,6 +89,8 @@ For a separate GitHub Pages installation, select **GitHub Actions** in **Setting
 
 ## Data and backups
 
+[Read the privacy guide](../docs/privacy.md) or [open the CSV template](../docs/templates/applications.csv). Choose **Download raw file** on GitHub. Replace the example row, keep the column headings and save as UTF-8 CSV. Review the preview before importing.
+
 Applications and resume text are saved in IndexedDB in the current browser profile for this origin. Clearing site data or changing the browser profile, hostname, protocol, or port can make that data unavailable. After your first save, the tracker asks the browser to keep its storage persistent; browsers decide whether to grant this. Safari may remove website data that has not been used for several days, so on iPhone and iPad installing the app to your home screen helps keep your data. Export a JSON backup to move it to another browser or keep a copy. A backup contains application details and resume text, so keep it private. Restoring a backup replaces the data in the current browser after you confirm. The tracker keeps its JSON backups within 32 MiB. If a save would exceed that limit, shorten the new text or download a backup before deleting records you no longer need.
 
 The header shows when you last downloaded a JSON backup. If your applications changed since then and the last backup is a week old or missing, the Applications page shows a reminder; choose **Back up now** or **Remind me in a week**. This date is stored only in the current browser. CSV exports do not count as backups because they leave out résumé text.

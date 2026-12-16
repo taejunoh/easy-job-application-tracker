@@ -106,6 +106,27 @@ function readRequiredTopLevelFunction(source: string, functionName: string) {
 }
 
 describe("task-first README user guide", () => {
+  test("keeps repository actions linked to their buttons, forms and guides", () => {
+    const guide = readFileSync(join(root, "README.md"), "utf8");
+    for (const [button, destination] of Object.entries({
+      open: "https://easy-job-application-tracker.pages.dev/",
+      guide: "browser-local/README.md",
+      sponsor: "https://github.com/sponsors/taejunoh",
+    })) {
+      const image = `docs/buttons/${button}.svg`;
+      expect(guide).toContain(`<a href="${destination}"><img src="${image}" alt="`);
+      expect(existsSync(join(root, image))).toBe(true);
+    }
+    for (const name of ["bug.yml", "feature.yml"]) {
+      expect(guide).toContain(`/issues/new?template=${name}`);
+      expect(existsSync(join(root, ".github/ISSUE_TEMPLATE", name))).toBe(true);
+    }
+    for (const path of ["docs/privacy.md", "docs/templates/applications.csv", "CONTRIBUTING.md"]) {
+      expect(guide).toContain(`](${path})`);
+      expect(existsSync(join(root, path))).toBe(true);
+    }
+  });
+
   const browserScreenshots = [
     "browser-edition-applications.png",
     "browser-edition-editor.png",
