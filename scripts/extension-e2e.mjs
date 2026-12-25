@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 
 import pg from "pg";
 import { chromium } from "playwright";
+import { failureMetadata } from "./lib/e2e-diagnostics.mjs";
 import { pairFromPopup } from "./lib/pair-from-popup.js";
 
 import {
@@ -69,7 +70,7 @@ const processState = {
   popups: [],
   server: null,
   checkpoint: "safety-validation",
-  failureCode: "none",
+  failureCode: "safety-validation",
   step: "safety validation",
 };
 let cleanupPromise = null;
@@ -90,13 +91,13 @@ async function run() {
   await rm(artifactsDirectory, { recursive: true, force: true });
   await access(join(root, ".next/BUILD_ID"));
 
-  processState.step = "live database identity verification";
+  beginStep("database-identity", "live database identity verification");
   const database = new Client({ connectionString: process.env.DATABASE_URL });
   processState.database = database;
   await database.connect();
   await verifyLiveDatabaseIdentity(database, expectedIdentity);
 
-  processState.step = "database migration";
+  beginStep("database-migration", "database migration");
   await runCommand(
     process.execPath,
     [join(root, "node_modules/prisma/build/index.js"), "migrate", "deploy"],
@@ -106,7 +107,7 @@ async function run() {
   await resetDatabase(database);
   await seedResume(database);
 
-  processState.step = "isolated extension preparation";
+  beginStep("extension-preparation", "isolated extension preparation");
   const workspace = assertExtensionE2EWorkspacePath(
     await mkdtemp(join(tmpdir(), "jobtracker-extension-e2e-")),
     tmpdir(),
@@ -119,7 +120,7 @@ async function run() {
   await prepareExtension(extensionDirectoryA);
   await prepareExtension(extensionDirectoryB);
 
-  processState.step = "two isolated Chromium installations launch";
+  beginStep("chromium-launch", "two isolated Chromium installations launch");
   const installationA = await launchInstallation(
     extensionDirectoryA,
     browserProfileA,
@@ -135,24 +136,27 @@ async function run() {
   let { context, browserCdp, worker, identity } = installationA;
   processState.browserVersion = context.browser()?.version() ?? "unknown";
 
-  processState.step = "local application startup";
+  beginStep("server-startup", "local application startup");
   processState.server = startServer([
     installationA.identity.origin,
     installationB.identity.origin,
   ]);
   await waitForServer(processState.server, identity.origin);
 
-  processState.step = "admin session and exact configured origins";
+  beginStep("admin-session", "admin session and exact configured origins");
   const adminCookie = await createAdminSession();
   await requireConfiguredOrigins(adminCookie, [
     installationA.identity.origin,
     installationB.identity.origin,
   ]);
 
-  processState.step = "root bearer rejection from Chrome origin";
+  beginStep(
+    "root-bearer-rejection",
+    "root bearer rejection from Chrome origin",
+  );
   await requireRootBearerRejected(identity.origin);
 
-  processState.step = "deterministic job fixture";
+  beginStep("job-fixture", "deterministic job fixture");
   await installJobFixture(context);
   await installJobFixture(installationB.context);
   const jobPage = await context.newPage();
@@ -160,10 +164,10 @@ async function run() {
   const jobPageB = await installationB.context.newPage();
   await jobPageB.goto(LEVER_FIXTURE_URL, { waitUntil: "domcontentloaded" });
 
-  processState.step = "optional host permission test setup";
+  beginStep("host-permission", "optional host permission test setup");
   await grantOptionalHostPermission(context, identity.id);
 
-  processState.step = "disconnected popup";
+  beginStep("disconnected-popup", "disconnected popup");
   let popup = await openActionPopup(
     browserCdp,
     worker,
@@ -173,7 +177,7 @@ async function run() {
   rememberPopup(popup);
   await waitForPopupExtraction(popup);
 
-  processState.step = "invalid pairing rejection";
+  beginStep("invalid-pairing", "invalid pairing rejection");
   await pairFromPopup(popup, E2E_SERVER_ORIGIN, E2E_INVALID_ACCESS_TOKEN);
   await waitForText(popup, "#connectionStatus", "not accepted");
   await requireEmptyTokenInput(popup);
@@ -182,8 +186,11 @@ async function run() {
     hasPermission: false,
   });
 
-  processState.step = "origin-bound pairing rejection";
-  updateDiagnostic("pairing-setup", "origin-pairing-setup");
+  beginStep(
+    "pairing-setup",
+    "origin-bound pairing rejection",
+    "origin-pairing-setup",
+  );
   await popup.close();
   forgetPopup(popup);
   const grantA = await createPairingGrant(adminCookie, identity.origin);
@@ -208,8 +215,7 @@ async function run() {
     hasPermission: false,
   });
 
-  updateDiagnostic("pairing-complete", "none");
-  processState.step = "valid extension pairing";
+  beginStep("valid-pairing", "valid extension pairing");
   await popupB.close();
   forgetPopup(popupB);
   await grantOptionalHostPermission(context, identity.id);
@@ -224,17 +230,20 @@ async function run() {
   });
   const connectionA = await readInstallationConnection(popup);
 
-  processState.step = "one-time pairing replay rejection";
+  beginStep("pairing-replay", "one-time pairing replay rejection");
   await replayConsumedPairingCodeFromOrigin(grantA.code, identity.origin);
 
-  processState.step = "concurrent same-origin pairing consumption";
+  beginStep(
+    "concurrent-pairing",
+    "concurrent same-origin pairing consumption",
+  );
   await proveConcurrentPairingConsumption(
     adminCookie,
     identity.origin,
     database,
   );
 
-  processState.step = "expired pairing rejection";
+  beginStep("expired-pairing", "expired pairing rejection");
   const expiredGrant = await createPairingGrant(
     adminCookie,
     installationB.identity.origin,
@@ -254,7 +263,7 @@ async function run() {
   await pairFromPopup(popupB, E2E_SERVER_ORIGIN, expiredGrant.code);
   await waitForText(popupB, "#connectionStatus", "not accepted");
 
-  processState.step = "two-install isolation";
+  beginStep("two-install-isolation", "two-install isolation");
   await popupB.close();
   forgetPopup(popupB);
   const grantB = await createPairingGrant(
@@ -282,7 +291,7 @@ async function run() {
   await requireInstallationScope(connectionB, installationB.identity.origin);
   await requireTwoActiveInstallations(database, connectionA, connectionB);
 
-  processState.step = "MV3 worker restart and connection restoration";
+  beginStep("restart-setup", "MV3 worker restart and connection restoration");
   await popup.close();
   forgetPopup(popup);
   worker = await restartExtensionServiceWorker(
@@ -302,15 +311,15 @@ async function run() {
     hasPermission: true,
   });
 
-  processState.step = "job extraction";
+  beginStep("job-extraction", "job extraction");
   await assertExtractedApplication(popup);
 
-  processState.step = "application save";
+  beginStep("application-save", "application save");
   await popup.click("#saveBtn");
   await waitForText(popup, "#statusMsg", "Application saved");
   await assertDatabaseApplication(database);
 
-  processState.step = "keyword analysis";
+  beginStep("keyword-analysis", "keyword analysis");
   await popup.click("#analyzeBtn");
   await popup.waitForVisible("#analysisSection", 10_000);
   const analysisBadge = await popup.text("#analysisBadge");
@@ -321,7 +330,7 @@ async function run() {
     popupArtifactSensitiveValues,
   );
 
-  processState.step = "action popup reopen and connection restoration";
+  beginStep("popup-reopen", "action popup reopen and connection restoration");
   await popup.close();
   forgetPopup(popup);
   popup = await openActionPopup(browserCdp, worker, jobPage, identity.origin);
@@ -329,7 +338,10 @@ async function run() {
   await waitForText(popup, "#connectionStatus", "Connected to");
   await requireEmptyTokenInput(popup);
 
-  processState.step = "revoke one installation without affecting the other";
+  beginStep(
+    "installation-revocation",
+    "revoke one installation without affecting the other",
+  );
   await popup.click("#disconnectBtn");
   await waitForText(popup, "#connectionStatus", "Disconnected");
   await requireCredentialAndPermissionState(popup, {
@@ -343,7 +355,7 @@ async function run() {
   });
   await requireRevocationIsolation(database, connectionA, connectionB);
 
-  processState.step = "stored credential 401 invalidation";
+  beginStep("credential-invalidation", "stored credential 401 invalidation");
   await database.query(
     'UPDATE "ExtensionInstallation" SET "revokedAt" = now(), "updatedAt" = now() WHERE "id" = $1',
     [connectionB.installationId],
@@ -367,7 +379,7 @@ async function run() {
   await popupB.close();
   forgetPopup(popupB);
 
-  processState.step = "final database cleanup verification";
+  beginStep("database-cleanup", "final database cleanup verification");
   await resetDatabase(database);
   const remaining = await database.query(
     'SELECT count(*)::integer AS count FROM "Application"',
@@ -1292,7 +1304,7 @@ async function writeSanitizedFailureArtifacts(error) {
           failureCode: processState.failureCode,
           browserVersion: processState.browserVersion,
           extensionIds: processState.extensionIds,
-          failureType: error instanceof Error ? error.name : "UnknownError",
+          ...failureMetadata(process.env.GITHUB_RUN_ATTEMPT, error),
         },
         null,
         2,
@@ -1302,6 +1314,11 @@ async function writeSanitizedFailureArtifacts(error) {
   } catch {
     // Artifact creation must never obscure the original failure.
   }
+}
+
+function beginStep(checkpoint, step, failureCode = checkpoint) {
+  processState.step = step;
+  updateDiagnostic(checkpoint, failureCode);
 }
 
 function updateDiagnostic(checkpoint, failureCode) {
