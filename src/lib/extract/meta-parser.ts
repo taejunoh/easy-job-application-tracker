@@ -1,4 +1,5 @@
-import { findAll, isTag, nextElementSibling, textContent } from "domutils";
+import { isTag } from "domhandler";
+import { findAll, nextElementSibling, textContent } from "domutils";
 import { parse, serialize } from "parse5";
 import { adapter } from "parse5-htmlparser2-tree-adapter";
 
