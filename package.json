@@ -43,12 +43,13 @@
     "@next/env": "16.4.5",
     "@prisma/adapter-pg": "7.9.1",
     "@prisma/client": "7.9.1",
-    "domutils": "3.2.2",
+    "domhandler": "6.0.1",
+    "domutils": "4.1.2",
     "dotenv": "^17.4.1",
     "next": "16.4.5",
     "openai": "^6.33.0",
-    "parse5": "7.3.0",
-    "parse5-htmlparser2-tree-adapter": "7.1.0",
+    "parse5": "8.1.1",
+    "parse5-htmlparser2-tree-adapter": "8.0.2",
     "pdfjs-dist": "^4.10.38",
     "pg": "^8.20.0",
     "react": "19.2.4",
@@ -94,10 +95,16 @@
       "effect": "3.22.1"
     },
     "prisma@7.9.1": {
-      "mysql2": "3.24.3"
+      "mysql2": "3.27.0"
     },
     "minimatch@3.1.5": {
       "brace-expansion": "1.1.21"
+    },
+    "jsdom@26.1.0": {
+      "parse5": "$parse5"
+    },
+    "@types/jsdom@21.1.7": {
+      "parse5": "$parse5"
     }
   }
 }
