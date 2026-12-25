@@ -2,6 +2,15 @@
 
 Describe the user impact, tests run, and any remaining gaps.
 
+<!-- At each milestone, update the plan and report what changed. Omit unused sections from the PR. -->
+- Completed and verified
+- In progress
+- Blocked or failed, including cause and impact
+- Next step
+- Owner action or approval needed (or none)
+
+<!-- If skills informed the work, record source and skill name, what was applied and the observed result. Distinguish a catalog lookup (e.g. RepoFinch), reading SKILL.md and actual use. Mark unverified results Untested. -->
+
 ## UI and README
 
 For UI changes, follow the [design workflow](https://github.com/taejunoh/easy-job-application-tracker/blob/main/docs/operations/design-workflow.md). Mark unrelated items N/A with a reason.

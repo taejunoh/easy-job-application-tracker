@@ -109,6 +109,12 @@ After merging:
 - [ ] After Vercel is ready, verify [Production monitor](#authenticated-production-monitoring) on the same `main` commit. For a routine manual run, leave `expect_writes_stopped` set to `false` so it only checks authenticated stats.
 - [ ] Report the merge commit, deployment results, workflow results, and monitor result with links. Mark any failed, pending, or skipped item explicitly and state the reason when known.
 
+### Read-only release report
+
+Run `npm run release:verify` in the upstream checkout using already authenticated GitHub and Vercel CLIs. Compare its live main SHA with the approved merge. The command only reads provider metadata. It never starts a monitor, retries a workflow or sends a production write. Verify the public UI separately.
+
+Record both first and latest extension E2E results. Report a successful retry with its original failure. Missing evidence, pending checks, a monitor predating Vercel readiness or a changed main require another check. A missing Cloudflare run qualifies as N/A only when the push comparison supports it.
+
 ### Server release verification
 
 1. Confirm CI is green for the exact commit and the worktree is clean.

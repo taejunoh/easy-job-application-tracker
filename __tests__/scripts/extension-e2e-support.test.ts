@@ -131,6 +131,34 @@ const validEnvironment = Object.freeze({
 });
 
 describe("extension E2E safety support", () => {
+  it("classifies attempts without serializing untrusted error names or environment text", () => {
+    const url = pathToFileURL(
+      join(__dirname, "../../scripts/lib/e2e-diagnostics.mjs"),
+    ).href;
+    const result = spawnSync(
+      process.execPath,
+      [
+        "--input-type=module",
+        "--eval",
+        `
+          import { failureMetadata } from ${JSON.stringify(url)};
+          const error = Object.assign(new Error("private"), { name: "private" });
+          const attempts = ["1", "2", "10", "0", "2-private", undefined];
+          process.stdout.write(JSON.stringify(
+            attempts.map(attempt => failureMetadata(attempt, error))
+          ));
+        `,
+      ],
+      { encoding: "utf8" },
+    );
+    expect(result.status).toBe(0);
+    expect(JSON.parse(result.stdout)).toEqual(
+      ["initial", "rerun", "rerun", "unknown", "unknown", "unknown"].map(
+        (runAttempt) => ({ runAttempt, failureType: "Error" }),
+      ),
+    );
+  });
+
   it("accepts only the explicit loopback destructive-test target", () => {
     expect(
       callSupport("assertSafeExtensionE2EEnvironment", validEnvironment),

@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 
 const root = join(__dirname, "../..");
 
@@ -104,6 +104,27 @@ function readRequiredTopLevelFunction(source: string, functionName: string) {
 
   return source.slice(functionStart, functionEnd);
 }
+
+function missingGuideFiles(guide: string, markdown: string) {
+  const missing = [];
+  const links = /\]\(<?([^\s)>]+)>?|(?:src|href)=["']([^"']+)["']/gu;
+  for (const match of markdown.matchAll(links)) {
+    const path = (match[1] ?? match[2]).split(/[?#]/u)[0];
+    if (!path || /^(?:[a-z]+:|\/\/)/iu.test(path)) continue;
+    const target = resolve(root, dirname(guide), decodeURIComponent(path));
+    if (relative(root, target).startsWith("..") || !existsSync(target)) missing.push(path);
+  }
+  return missing;
+}
+
+test.each(["README.md", "browser-local/README.md"])("%s links to existing local files", guide => {
+  expect(missingGuideFiles(guide, readFileSync(join(root, guide), "utf8"))).toEqual([]);
+});
+
+test("detects broken Markdown and HTML destinations without fetching external links", () => {
+  expect(missingGuideFiles("README.md", '[a](missing.md#intro) <img src="missing.png"> [b](https://example.org)'))
+    .toEqual(["missing.md", "missing.png"]);
+});
 
 describe("task-first README user guide", () => {
   test("keeps repository actions linked to their buttons, forms and guides", () => {

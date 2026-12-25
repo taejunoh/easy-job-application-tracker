@@ -54,7 +54,9 @@ non-loopback server.
 
 Failure evidence is deliberately minimal and redacted: a screenshot and JSON
 metadata containing only the failed step, browser version, dynamic extension
-ID, and failure class. Before any screenshot, the runner clears and hides the
+IDs, checkpoint, failure code, allowlisted error type and workflow attempt
+(`initial`, `rerun` or `unknown`). Compare the first and latest attempts for the
+same commit before concluding that a failure is resolved. Before any screenshot, the runner clears and hides the
 analysis result, keyword pills and summary, every input and textarea, links,
 datasets, and fixture-derived DOM, then rejects capture unless the sanitized
 DOM snapshot contains none of the fixture or credential markers. The runner

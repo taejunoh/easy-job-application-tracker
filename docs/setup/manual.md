@@ -94,6 +94,16 @@ Provider models are selected internally; the Settings UI does not offer a model 
 
 ## Development checks
 
+### Local workspace and preflight
+
+Before installing dependencies, run `node scripts/check-workspace.mjs` from a local checkout. Add `--installs 2` to estimate two simultaneous installs. The check resolves symbolic links, rejects known iCloud paths and ambiguous macOS Documents/Desktop folders, and estimates capacity per device with a 2 GiB reserve. Verify custom build and cache destinations separately.
+
+After setup, refresh your local view of `origin/main`. Run `npm run preflight -- --plan` to preview the checks for committed, staged, unstaged and untracked changes. Then run `npm run preflight` before pushing. Use `npm run preflight -- --chrome` for installed Chrome instead of bundled Chromium. Prepare both sets of dependencies, generate Prisma Client and configure the local environment for code checks.
+
+Preflight checks tracked whitespace, audit policy, README links, CI contracts and local tools. It adds lint, types and relevant browser, server UI or extension checks for code changes. Missing prerequisites or failures give a nonzero exit. Rerun the named check locally for details. Do not post raw logs. A workspace safety failure stops the run before builds. Other failures leave independent checks running.
+
+The Cloudflare path match models the existing workflow. Suggested checks and deployments are advisory. Use `npm run preflight -- --replay` with full history to compare the paths in PRs #55–#62. Unknown and shared changes get the broadest plan. All existing CI and release requirements still apply, including Docker and isolated extension E2E where required.
+
 ### When resuming work
 
 From the repository root, run `npm run check:audit` before resuming a branch or pull request, even if its lockfile is unchanged. New advisories can affect versions that passed an earlier check. If the audit fails, run the same command on the current `main` baseline to see whether it already fails there. Report any baseline failure separately and resolve it before merging.
